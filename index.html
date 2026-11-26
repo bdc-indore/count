@@ -84,7 +84,7 @@
     <!-- Booking Module -->
     <div id="moduleBooking" class="space-y-6">
         <div class="bg-white p-4 md:p-6 rounded-2xl shadow-sm border border-slate-200 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
-            <div><label class="block text-xs font-bold uppercase tracking-wider text-purple-950 mb-2">📁 Booking Raw File</label><input type="file" id="rawFileInput" accept=".xlsx, .xls, .csv" class="block w-full text-xs text-slate-500 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-purple-100 file:text-purple-950 hover:file:bg-purple-200 cursor-pointer border border-slate-300 rounded-xl p-1 bg-slate-50"></div>
+            <div><label class="block text-xs font-bold uppercase tracking-wider text-purple-950 mb-2">📁 Booking Raw File</label><input type="file" id="rawFileInput" class="block w-full text-xs text-slate-500 file:mr-2 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-purple-100 file:text-purple-950 hover:file:bg-purple-200 cursor-pointer border border-slate-300 rounded-xl p-1 bg-slate-50"></div>
             <div><label class="block text-xs font-bold uppercase tracking-wider text-purple-950 mb-2">Select Division</label><select id="filterDivision" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-slate-50 font-medium outline-none focus:border-purple-800"><option value="All">All Divisions</option></select></div>
             <div><label class="block text-xs font-bold uppercase tracking-wider text-purple-950 mb-2">Select Office Class</label><select id="filterClass" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-slate-50 font-medium outline-none focus:border-purple-800"><option value="All">All Classes</option></select></div>
             <div><label class="block text-xs font-bold uppercase tracking-wider text-purple-950 mb-2">Select Category</label><select id="filterCategory" class="w-full border border-slate-300 rounded-xl p-2.5 text-sm bg-slate-50 font-medium outline-none focus:border-purple-800"><option value="All">All Categories</option></select></div>
@@ -150,7 +150,7 @@
             </div>
             <div class="p-6 space-y-5" id="pliTableContainer">
                 <div class="bg-purple-50/60 p-4 rounded-xl border border-purple-200 flex flex-col md:flex-row justify-between items-center gap-4">
-                    <div class="w-full md:w-2/3"><label class="block text-xs font-bold uppercase text-purple-950 mb-1">📤 Upload PLI/RPLI Raw Report File (Pan India Excel / CSV)</label><input type="file" id="pliFileInput" accept=".xlsx, .xls, .csv" class="block w-full text-xs text-slate-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-purple-900 file:text-white hover:file:bg-purple-950 cursor-pointer border border-purple-300 rounded-lg bg-white p-1"></div>
+                    <div class="w-full md:w-2/3"><label class="block text-xs font-bold uppercase text-purple-950 mb-1">📤 Upload PLI/RPLI Raw Report File (Pan India Excel / CSV)</label><input type="file" id="pliFileInput" class="block w-full text-xs text-slate-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-purple-900 file:text-white hover:file:bg-purple-950 cursor-pointer border border-purple-300 rounded-lg bg-white p-1"></div>
                     <div class="w-full md:w-1/3 text-right"><div id="pliUploadStatus" class="text-xs font-bold text-purple-950 bg-purple-200/80 p-2.5 rounded-xl border border-purple-300 inline-block">⏳ Waiting for file upload...</div></div>
                 </div>
                 <div class="overflow-x-auto p-3">
@@ -170,7 +170,7 @@
             </div>
             <div class="p-6 space-y-5" id="digitalTableContainer">
                 <div class="bg-purple-50/60 p-4 rounded-xl border border-purple-200 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4 items-end">
-                    <div class="sm:col-span-2"><label class="block text-xs font-bold uppercase text-purple-950 mb-1">📤 Upload Booking Paymentwise Report (Excel / CSV)</label><input type="file" id="digitalFileInput" accept=".xlsx, .xls, .csv" class="block w-full text-xs text-slate-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-purple-900 file:text-white hover:file:bg-purple-950 cursor-pointer border border-purple-300 rounded-lg bg-white p-1"></div>
+                    <div class="sm:col-span-2"><label class="block text-xs font-bold uppercase text-purple-950 mb-1">📤 Upload Booking Paymentwise Report (Excel / CSV)</label><input type="file" id="digitalFileInput" class="block w-full text-xs text-slate-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-purple-900 file:text-white hover:file:bg-purple-950 cursor-pointer border border-purple-300 rounded-lg bg-white p-1"></div>
                     <div><label class="block text-xs font-bold uppercase text-purple-950 mb-1">Select Mode</label><select id="digitalModeSelect" onchange="processDigitalReport()" class="w-full border border-purple-300 rounded-lg p-2 text-xs bg-white font-bold text-purple-950 outline-none"><option value="excluding_bo">Excluding BO</option><option value="including_bo">Including BO (HO+BO+SO)</option></select></div>
                     <div><label class="block text-xs font-bold uppercase text-purple-950 mb-1">Filter Division</label><select id="digitalFilterDivision" onchange="processDigitalReport()" class="w-full border border-purple-300 rounded-lg p-2 text-xs bg-white font-bold text-purple-950 outline-none"><option value="All">All Divisions</option></select></div>
                     <div><label class="block text-xs font-bold uppercase text-purple-950 mb-1">Sehore</label><select id="digSehore" onchange="onDigitalSehoreChange()" class="border border-rose-300 rounded-lg p-2 text-xs w-full bg-white font-bold text-rose-900 outline-none"><option value="with">With Sehore</option><option value="without">Without Sehore</option></select></div>
@@ -229,7 +229,7 @@
                 <div class="bg-purple-50/60 p-4 rounded-xl border border-purple-200 grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
                     <div class="md:col-span-2">
                         <label class="block text-xs font-bold uppercase text-purple-950 mb-1">📤 Upload Inspection Excel/CSV File (With Unit ID & Insp By)</label>
-                        <input type="file" id="pmegpFileInput" accept=".xlsx, .xls, .csv" class="block w-full text-xs text-slate-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-purple-900 file:text-white hover:file:bg-purple-950 cursor-pointer border border-purple-300 rounded-lg bg-white p-1">
+                        <input type="file" id="pmegpFileInput" class="block w-full text-xs text-slate-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-purple-900 file:text-white hover:file:bg-purple-950 cursor-pointer border border-purple-300 rounded-lg bg-white p-1">
                     </div>
                     <div class="text-right">
                         <div id="pmegpUploadStatus" class="text-xs font-bold text-purple-950 bg-purple-200/80 p-2.5 rounded-xl border border-purple-300 inline-block">⏳ Syncing PMEGP Master...</div>
@@ -436,7 +436,7 @@
                     <div class="bg-white p-3 rounded-xl border-2 border-purple-400 shadow-sm flex flex-col md:flex-row items-center gap-4">
                         <div class="flex-grow w-full">
                             <label class="block text-xs font-extrabold text-rose-900 mb-1">All Offices All Product Report (with Product Category column) <span class="text-rose-600 font-black">🔴 (Compulsory)</span></label>
-                            <input type="file" id="d0File_single" accept=".xlsx,.xls,.csv" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#31103f] file:text-white cursor-pointer border border-slate-300 rounded-lg bg-slate-50 p-1">
+                            <input type="file" id="d0File_single" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-[#31103f] file:text-white cursor-pointer border border-slate-300 rounded-lg bg-slate-50 p-1">
                         </div>
                         <button onclick="processD0Synthesis()" class="w-full md:w-auto bg-[#31103f] hover:bg-purple-950 text-white font-extrabold px-6 py-3 rounded-xl shadow-lg transition cursor-pointer whitespace-nowrap flex items-center justify-center gap-2">
                             <span>🚀</span> Submit & Generate Reports
@@ -697,7 +697,7 @@
             <div class="report-header px-6 py-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                 <div>
                     <h3 class="font-extrabold text-lg flex items-center gap-2">🏦 SB Account Open / Close Calculator</h3>
-                    <p class="text-xs text-purple-200">Select / drag &amp; drop all 7 Open + 7 Close Excels at once (any order) — Division auto-detected from BO ID / SOL ID — then press Calculate</p>
+                    <p class="text-xs text-purple-200">Saari Open + Close files ek saath select / drop karein (kitni bhi, koi limit nahi) — Software khud pehchanta he ki file Open ki he ya Close ki, aur kis Division ki he — phir Calculate dabayein</p>
                 </div>
                 <div class="flex items-center flex-wrap gap-2">
                     <select id="sbSehore" onchange="onSbSehoreChange()" class="bg-rose-900 text-white text-xs font-bold px-3 py-2 rounded-lg border border-rose-400 outline-none cursor-pointer"><option value="with">With Sehore</option><option value="without">Without Sehore</option></select>
@@ -707,27 +707,19 @@
                 </div>
             </div>
 
-            <div class="p-4 md:p-6 grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4">
-                    <h4 class="font-bold text-emerald-900 text-sm mb-3 flex items-center gap-2">📥 Account OPEN Excels (any 7 files, any order)</h4>
-                    <label id="sbBulkZone_open" class="block cursor-pointer text-center border-2 border-dashed border-emerald-400 bg-white/70 hover:bg-white rounded-xl px-3 py-4 mb-3 transition"
-                           ondragover="handleSbBulkDragOver(event,'open')" ondragleave="handleSbBulkDragLeave(event,'open')" ondrop="handleSbBulkDrop(event,'open')">
-                        <div class="text-sm font-extrabold text-emerald-900">📂 Drag &amp; drop all Account OPEN files here</div>
-                        <div class="text-[11px] text-slate-500 mt-0.5">or click to select up to 7 files at once — they load together</div>
-                        <input type="file" multiple accept=".xlsx,.xls,.csv" class="hidden" onchange="handleSbBulkSelect('open', this)">
+            <div class="p-4 md:p-6 grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div class="lg:col-span-2 space-y-3">
+                    <label id="sbBulkZone" class="block cursor-pointer text-center border-2 border-dashed border-purple-400 bg-white/70 hover:bg-white rounded-xl px-3 py-5 transition"
+                           ondragover="sbDropOver(event)" ondragleave="sbDropLeave(event)" ondrop="sbDrop(event)">
+                        <div class="text-sm font-extrabold text-purple-950">📂 Saari Account OPEN + CLOSE files yahan drop / select karein</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">Kitni bhi files (koi limit nahi, kisi bhi order me) — Open / Close aur Division software khud detect karega. Mobile se bhi Excel / CSV select ho jayegi.</div>
+                        <input type="file" multiple class="hidden" onchange="sbPick(this)">
                     </label>
-                    <div id="sbOpenUploadsContainer" class="space-y-2"></div>
+                    <div id="sbBusyBar" class="hidden text-xs font-bold text-purple-900 bg-purple-50 border border-purple-200 rounded-lg px-3 py-2"></div>
+                    <div id="sbDupBox" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-3 py-2"></div>
+                    <div id="sbFilesList" class="space-y-2"></div>
                 </div>
-                <div class="bg-rose-50 border border-rose-200 rounded-xl p-4">
-                    <h4 class="font-bold text-rose-900 text-sm mb-3 flex items-center gap-2">📤 Account CLOSE Excels (any 7 files, any order)</h4>
-                    <label id="sbBulkZone_close" class="block cursor-pointer text-center border-2 border-dashed border-rose-400 bg-white/70 hover:bg-white rounded-xl px-3 py-4 mb-3 transition"
-                           ondragover="handleSbBulkDragOver(event,'close')" ondragleave="handleSbBulkDragLeave(event,'close')" ondrop="handleSbBulkDrop(event,'close')">
-                        <div class="text-sm font-extrabold text-rose-900">📂 Drag &amp; drop all Account CLOSE files here</div>
-                        <div class="text-[11px] text-slate-500 mt-0.5">or click to select up to 7 files at once — they load together</div>
-                        <input type="file" multiple accept=".xlsx,.xls,.csv" class="hidden" onchange="handleSbBulkSelect('close', this)">
-                    </label>
-                    <div id="sbCloseUploadsContainer" class="space-y-2"></div>
-                </div>
+                <div id="sbSummaryPanel" class="lg:col-span-1"></div>
             </div>
 
 
@@ -843,7 +835,7 @@
             <div class="report-header px-6 py-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
                 <div>
                     <h3 class="font-extrabold text-lg flex items-center gap-2">📮 POSB Product Wise A/c Calculator</h3>
-                    <p class="text-xs text-purple-200">Upload SO-wise "Product Wise A/C Report" Excel files, then press Calculate — Portal khud detect karta he ki file kis Division ki he, aur offices sirf usi Division ke SB Master me dhundta he. Jo offices count nahi hote wo neeche alag dikhte hain.</p>
+                    <p class="text-xs text-purple-200">Upload SO-wise "Product Wise A/C Report" Excel / CSV files (kitni bhi, koi limit nahi), then press Calculate — Portal khud detect karta he ki file kis Division ki he, same file dobara aaye to bata deta he, aur offices sirf usi Division ke SB Master me dhundta he. Jo offices count nahi hote wo neeche alag dikhte hain.</p>
                 </div>
                 <div class="flex items-center flex-wrap gap-2">
                     <select id="posbSehore" onchange="onPosbSehoreChange()" class="bg-rose-900 text-white text-xs font-bold px-3 py-2 rounded-lg border border-rose-400 outline-none cursor-pointer"><option value="with">With Sehore</option><option value="without">Without Sehore</option></select>
@@ -853,14 +845,19 @@
                 </div>
             </div>
 
-            <div class="p-4 md:p-6">
-                <label id="posbBulkZone" class="block cursor-pointer text-center border-2 border-dashed border-purple-400 bg-white/70 hover:bg-white rounded-xl px-3 py-4 mb-3 transition"
-                       ondragover="handlePosbBulkDragOver(event)" ondragleave="handlePosbBulkDragLeave(event)" ondrop="handlePosbBulkDrop(event)">
-                    <div class="text-sm font-extrabold text-purple-950">📂 Drag &amp; drop all "Product Wise A/C Report" files here</div>
-                    <div class="text-[11px] text-slate-500 mt-0.5">or click to select up to 7 files at once (one file per Division) — then confirm each file's Division below</div>
-                    <input type="file" multiple accept=".xlsx,.xls,.csv" class="hidden" onchange="handlePosbBulkSelect(this)">
-                </label>
-                <div id="posbUploadsContainer" class="space-y-2"></div>
+            <div class="p-4 md:p-6 grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div class="lg:col-span-2 space-y-3">
+                    <label id="posbBulkZone" class="block cursor-pointer text-center border-2 border-dashed border-purple-400 bg-white/70 hover:bg-white rounded-xl px-3 py-5 transition"
+                           ondragover="handlePosbBulkDragOver(event)" ondragleave="handlePosbBulkDragLeave(event)" ondrop="handlePosbBulkDrop(event)">
+                        <div class="text-sm font-extrabold text-purple-950">📂 Saari "Product Wise A/C Report" files yahan drop / select karein</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">Kitni bhi files (koi limit nahi) — Division software khud detect karega. Ek hi report dobara aayi to bata dega. Mobile se bhi Excel / CSV select ho jayegi.</div>
+                        <input type="file" multiple class="hidden" onchange="handlePosbBulkSelect(this)">
+                    </label>
+                    <div id="posbBusyBar" class="hidden text-xs font-bold text-purple-900 bg-purple-50 border border-purple-200 rounded-lg px-3 py-2"></div>
+                    <div id="posbDupBox" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-3 py-2"></div>
+                    <div id="posbUploadsContainer" class="space-y-2"></div>
+                </div>
+                <div id="posbSummaryPanel" class="lg:col-span-1"></div>
             </div>
 
             <div class="px-4 md:px-6 pb-4 flex flex-col sm:flex-row items-center gap-3">
@@ -3820,12 +3817,26 @@ loadMasterData();
 
 // ================= SB ACCOUNT OPEN/CLOSE MODULE (NEW - does not touch other modules) =================
 const SB_MASTER_CSV_URL_OLD="https://docs.google.com/spreadsheets/d/e/2PACX-1vRP3rmfLuC9UGx2dgIi2yr7uCNsp-cnJfH0a1zCfDF6YuWlDMsNudN0fr3EtY2EResEpVeDKohUs7AF/pub?gid=1174909288&single=true&output=csv";
-const SB_SLOT_COUNT=7;
 const SB_EXCLUDE_COLS=["KVN","NSC8","MSSC"];
 
+// ---- common upload helpers (SB + POSB) ----
+// Fast content fingerprint (works on http / file:// too, unlike crypto.subtle)
+function uplHash(src){
+    const isStr=typeof src==="string", u=isStr?null:new Uint8Array(src), n=isStr?src.length:u.length;
+    let h1=0xdeadbeef, h2=0x41c6ce57;
+    for(let i=0;i<n;i++){ const ch=isStr?src.charCodeAt(i):u[i]; h1=Math.imul(h1^ch,2654435761); h2=Math.imul(h2^ch,1597334677); }
+    h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+    h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+    return (4294967296*(2097151&h2)+(h1>>>0)).toString(36)+"-"+n;
+}
+// Mobile (Android / iOS) often hands over files with odd or empty types — so only reject names that clearly are NOT a sheet.
+function uplExtOk(name){ const m=/\.([A-Za-z0-9]+)$/.exec(String(name||"")); return !m || /^(xlsx|xlsm|xls|csv|tsv|txt|ods)$/i.test(m[1]); }
+const uplEsc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+let uplIdSeq=0; const uplNextId=()=>++uplIdSeq;
+function uplFmtSize(b){ b=Number(b)||0; return b>=1048576?(b/1048576).toFixed(1)+" MB":Math.max(1,Math.round(b/1024))+" KB"; }
+
 let sbMasterMap={}, sbIdToOffices={}, sbOfficesByOfficeId={}, sbSplitInfo={shared:0}, sbCombinedList=[],
-    sbOpenSlotData=new Array(SB_SLOT_COUNT).fill(null),
-    sbCloseSlotData=new Array(SB_SLOT_COUNT).fill(null),
+    sbFiles=[], sbDupNotes=[], sbOpenSlotData=[], sbCloseSlotData=[],
     sbOpenTotals={byOffice:{},unmatched:{}}, sbCloseTotals={byOffice:{},unmatched:{}}, sbModalExportData=[];
 
 function cleanSbId(val){
@@ -3866,7 +3877,7 @@ function pickSbSheetRows(wb){
 // Parses one workbook. side "close": sums ONLY the columns from NSS87 to PRFTS (KVN/KVP/NSC8/NSC9/MSSC never counted).
 // side "open": original logic (all numeric columns except KVN/NSC8/MSSC/last-3/name columns).
 function parseSbWorkbook(buf, fileName, side){
-    const wb=XLSX.read(buf,{type:"array"});
+    const wb=(buf&&buf.SheetNames)?buf:XLSX.read(buf,{type:"array"});
     const rows=pickSbSheetRows(wb);
     if(!rows) return {error:"Empty file", fileName};
     let headerRowIdx=findSbHeaderRowStrict(rows); if(headerRowIdx<0) headerRowIdx=0;
@@ -3930,25 +3941,39 @@ function parseSbWorkbook(buf, fileName, side){
     return {map:slotMap, entries, totalRows, fileName, colsInfo};
 }
 
-// ---- upload slots UI ----
-function renderSbUploadSlots(){
-    const openC=document.getElementById("sbOpenUploadsContainer"),
-          closeC=document.getElementById("sbCloseUploadsContainer");
-    if(!openC||!closeC) return;
-    const makeSlot=(side,i,borderClr,btnClr,btnHover)=>{
-        const S=side==="open"?"Open":"Close";
-        return `
-        <div id="sbDropZone_${side}_${i}" class="sb-drop-zone flex items-center gap-2 bg-white border ${borderClr} border-dashed rounded-lg px-3 py-2 transition"
-             ondragover="handleSbDragOver(event,'${side}',${i})" ondragleave="handleSbDragLeave(event,'${side}',${i})" ondrop="handleSbDrop(event,'${side}',${i})">
-            <div class="flex-1 min-w-0"><div id="sb${S}Name${i}" class="text-xs font-bold text-slate-600 truncate">📁 File ${i+1}</div></div>
-            <label class="cursor-pointer ${btnClr} ${btnHover} text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-lg shadow shrink-0">📤 Upload<input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleSbFileUpload('${side}', ${i}, this)"></label>
-            <span id="sb${S}Status${i}" class="text-[11px] text-slate-500 font-medium min-w-[130px] text-right leading-tight">Pending</span>
-            <button id="sb${S}Clear${i}" onclick="clearSbSlot('${side}',${i})" title="Remove this file" class="hidden text-slate-400 hover:text-rose-700 font-bold text-sm leading-none px-1 cursor-pointer">✕</button>
-        </div>`;
-    };
-    openC.innerHTML=Array.from({length:SB_SLOT_COUNT},(_,i)=>makeSlot("open",i,"border-emerald-200","bg-emerald-700","hover:bg-emerald-800")).join("");
-    closeC.innerHTML=Array.from({length:SB_SLOT_COUNT},(_,i)=>makeSlot("close",i,"border-rose-200","bg-rose-700","hover:bg-rose-800")).join("");
-    updateSbSlotStatuses();
+// ---- upload UI : ONE drop zone, unlimited files, Open / Close + Division detected automatically ----
+
+// Open or Close? Decided from the file itself (no slot needed):
+//   1) title rows above the header / sheet name say "Open" or "Close"
+//   2) Close-format columns exist (NSS87 / NSS92 / KVP / NSC9)
+//   3) file name says Open / Close
+//   4) otherwise "Open" is assumed and flagged low-confidence (user can flip it with the Open/Close box on that file)
+function sbDetectSide(wb, fileName){
+    const CL=/(?:^|[^a-z])clos(?:e|ed|es|ing|ure|ures)(?![a-z])/i, OP=/(?:^|[^a-z])open(?:ed|ing|s)?(?![a-z])/i;
+    const rows=pickSbSheetRows(wb)||[];
+    let hIdx=findSbHeaderRowStrict(rows); if(hIdx<0) hIdx=0;
+    const texts=[...(wb.SheetNames||[])];
+    for(let r=0;r<Math.min(hIdx,10);r++) (rows[r]||[]).forEach(c=>{ const t=String(c==null?"":c).trim(); if(t && t.length<250) texts.push(t); });
+    const joined=texts.join(" | "), cl=CL.test(joined), op=OP.test(joined);
+    if(cl!==op) return {side:cl?"close":"open", why:`Title / sheet name me ${cl?"Close":"Open"} likha he`, conf:"high"};
+    const hn=(rows[hIdx]||[]).map(sbNorm);
+    const closeCols=["NSS87","NSS92","KVP","NSC9"].filter(x=>hn.includes(x));
+    if(closeCols.length) return {side:"close", why:`Close format ke columns mile (${closeCols.join(", ")})`, conf:"high"};
+    const fn=String(fileName||""), fcl=CL.test(fn), fop=OP.test(fn);
+    if(fcl!==fop) return {side:fcl?"close":"open", why:`File ke naam me ${fcl?"Close":"Open"} likha he`, conf:"med"};
+    return {side:"open", why:"Close wale columns / naam me Close nahi mila — Open maana gaya, galat ho to Open/Close box se badal dein", conf:"low"};
+}
+
+// Same BO ID / SOL ID list + values => same report. Used to catch an exact copy saved under another name.
+function sbContentSig(p){
+    if(!p||!p.entries) return "";
+    const ids=Object.keys(p.entries).sort();
+    if(!ids.length) return "";
+    return uplHash(ids.map(id=>id+":"+p.entries[id].map(e=>e.val).join(",")).join(";"));
+}
+function sbRebuildSides(){
+    sbOpenSlotData=sbFiles.filter(f=>f.side==="open"&&f.parsed&&f.parsed.map).map(f=>f.parsed);
+    sbCloseSlotData=sbFiles.filter(f=>f.side==="close"&&f.parsed&&f.parsed.map).map(f=>f.parsed);
 }
 
 // Which division does an uploaded file belong to? (from BO ID / SOL ID -> master)
@@ -3963,55 +3988,132 @@ function detectSbSlotDivision(slot){
     if(sorted[0][1]/matched>=0.8) return {division:sorted[0][0], matched, mixed:false};
     return {division:sorted.slice(0,3).map(x=>x[0]).join(" + "), matched, mixed:true};
 }
+// How many offices of each division are inside one file (via master mapping)
+function sbFileDivBreakdown(parsed){
+    const sets={}, un=new Set();
+    Object.keys(parsed.map||{}).forEach(id=>{
+        const offs=sbIdToOffices[id];
+        if(!offs||!offs.length){ un.add(id); return; }
+        offs.forEach(o=>{ (sets[o.division]=sets[o.division]||new Set()).add(o.officeId); });
+    });
+    return {sets, unmatched:un.size};
+}
 
-function updateSbSlotStatuses(){
-    ["open","close"].forEach(side=>{
-        const S=side==="open"?"Open":"Close", arr=side==="open"?sbOpenSlotData:sbCloseSlotData;
-        const info=arr.map(sl=>(sl&&sl.map)?detectSbSlotDivision(sl):null);
-        const divCount={};
-        info.forEach(x=>{ if(x&&x.division&&!x.mixed) divCount[x.division]=(divCount[x.division]||0)+1; });
-        arr.forEach((slot,i)=>{
-            const el=document.getElementById(`sb${S}Status${i}`), nm=document.getElementById(`sb${S}Name${i}`), clr=document.getElementById(`sb${S}Clear${i}`);
-            if(!el) return;
-            const base="text-[11px] font-medium min-w-[130px] text-right leading-tight ";
-            if(!slot){ el.className=base+"text-slate-500"; el.textContent="Pending"; if(nm){nm.textContent=`📁 File ${i+1}`; nm.title="";} if(clr) clr.classList.add("hidden"); return; }
-            if(nm){ nm.textContent="📄 "+slot.fileName; nm.title=slot.fileName; }
-            if(clr) clr.classList.remove("hidden");
-            if(slot.error){ el.className=base+"text-rose-700 font-bold"; el.textContent="❌ "+slot.error; return; }
-            const x=info[i], rowsTxt=`${slot.totalRows} rows · ${x.matched} matched`, cols=`<br><span class="text-[10px] text-slate-400 font-normal">${slot.colsInfo}</span>`;
-            if(!x.division){
-                el.className=base+"text-rose-700 font-bold";
-                el.innerHTML=`⚠️ Division not detected<br><span class="font-medium">${rowsTxt}</span>${cols}`;
-            }else if(!x.mixed && divCount[x.division]>1){
-                el.className=base+"text-amber-700 font-bold";
-                el.innerHTML=`⚠️ ${x.division} — duplicate?<br><span class="font-medium">${rowsTxt}</span>${cols}`;
-            }else{
-                el.className=base+"text-emerald-800 font-bold";
-                el.innerHTML=`✅ ${x.division}${x.mixed?" (mixed)":""}<br><span class="font-medium text-slate-500">${rowsTxt}</span>${cols}`;
-            }
+function renderSbUploadSlots(){ updateSbSlotStatuses(); }
+function sbSetBusy(msg){
+    const el=document.getElementById("sbBusyBar"); if(!el) return;
+    if(!msg){ el.classList.add("hidden"); el.textContent=""; return; }
+    el.classList.remove("hidden"); el.textContent=msg;
+}
+
+function sbFileRowHtml(x, divCount){
+    const f=x.f, open=f.side==="open";
+    const badge=open
+        ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 whitespace-nowrap">📥 OPEN</span>'
+        : '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 border border-rose-300 whitespace-nowrap">📤 CLOSE</span>';
+    const border=f.error?"border-rose-400":(open?"border-emerald-300":"border-rose-300");
+    const why=f.error?"":(f.sideManual?"✋ Open/Close aapne khud chuna":(f.sideConf==="low"?"⚠️ ":"🤖 ")+f.sideWhy);
+    let detail="";
+    if(f.error){ detail=`<span class="text-rose-700 font-bold">❌ ${uplEsc(f.error)}</span>`; }
+    else{
+        const bd=x.bd, dv=x.dv;
+        const parts=Object.entries(bd.sets).sort((a,b)=>b[1].size-a[1].size).slice(0,4).map(([d,st])=>`<b>${uplEsc(d)}</b>: ${st.size} offices`);
+        let head;
+        if(!dv.division) head='<span class="text-rose-700 font-bold">⚠️ Division detect nahi hui</span>';
+        else if(dv.mixed) head=`<span class="text-amber-700 font-bold">⚠️ Mixed — ${uplEsc(dv.division)}</span>`;
+        else head=`<span class="text-emerald-800 font-bold">✅ ${uplEsc(dv.division)}</span>`;
+        detail=`${head}<div class="text-[11px] text-slate-600">${parts.join(" · ")||"—"}</div>`
+              +`<div class="text-[10px] text-slate-400">${f.parsed.totalRows} rows${bd.unmatched?` · <span class="text-rose-600 font-bold">${bd.unmatched} ID master me nahi mile</span>`:""} · ${uplFmtSize(f.size)}</div>`;
+        if(!dv.mixed && dv.division && divCount[f.side][dv.division]>1)
+            detail+=`<div class="text-[10px] font-bold text-amber-700">⚠️ ${uplEsc(dv.division)} ki ${divCount[f.side][dv.division]} ${open?"Open":"Close"} files hain — duplicate to nahi?</div>`;
+        if(x.dupOf) detail+=`<div class="text-[10px] font-bold text-rose-700">⚠️ Content <b>${uplEsc(x.dupOf)}</b> jaisa hi he — ek file ✕ kar dein</div>`;
+    }
+    const sel=f.error?"":`<select onchange="sbSetFileSide(${f.id},this.value)" title="Open / Close galat ho to yahan badlein" class="text-[11px] font-bold border border-slate-300 rounded-md px-1 py-1 bg-slate-50 cursor-pointer"><option value="open"${open?" selected":""}>Open</option><option value="close"${open?"":" selected"}>Close</option></select>`;
+    return `<div class="rounded-lg border ${border} bg-white px-3 py-2 flex flex-wrap items-start gap-2">
+        <div class="flex-1 min-w-[170px]">
+            <div class="flex items-center gap-2 flex-wrap">${f.error?"":badge}<span class="text-xs font-bold text-slate-700 truncate max-w-full" title="${uplEsc(f.fileName)}">📄 ${uplEsc(f.fileName)}</span></div>
+            ${why?`<div class="text-[10px] text-slate-400 mt-0.5">${uplEsc(why)}</div>`:""}
+        </div>
+        <div class="text-[11px] min-w-[150px] flex-1">${detail}</div>
+        <div class="flex items-center gap-1 shrink-0">${sel}<button onclick="sbRemoveFile(${f.id})" title="Remove this file" class="text-slate-400 hover:text-rose-700 font-bold text-base leading-none px-1.5 cursor-pointer">✕</button></div>
+    </div>`;
+}
+
+function renderSbSummary(info){
+    const el=document.getElementById("sbSummaryPanel"); if(!el) return;
+    const ok=info.filter(x=>!x.f.error&&x.bd);
+    const nO=ok.filter(x=>x.f.side==="open").length, nC=ok.length-nO, nErr=info.length-ok.length;
+    const divs=(typeof posbDivisionOptions==="function"?posbDivisionOptions():[]).filter(d=>!sehOff("sbSehore",d));
+    const agg={}; divs.forEach(d=>agg[d]={oF:0,cF:0,oOff:new Set(),cOff:new Set()});
+    let unmatchedIds=0;
+    ok.forEach(x=>{
+        const k=x.f.side==="open"?"o":"c"; unmatchedIds+=x.bd.unmatched;
+        const mx=Math.max(0,...Object.values(x.bd.sets).map(st=>st.size));
+        Object.entries(x.bd.sets).forEach(([d,st])=>{
+            if(!agg[d]) return;
+            if(st.size>=Math.max(1,mx*0.2)) agg[d][k+"F"]++;      // a stray few IDs of another division do not count as a file of that division
+            st.forEach(id=>agg[d][k+"Off"].add(id));
         });
     });
+    let body="", tOF=0, tCF=0, tOO=0, tCO=0;
+    const onlyOpen=[], onlyClose=[];
+    divs.forEach(d=>{
+        const a=agg[d]; if(!a.oF&&!a.cF&&!a.oOff.size&&!a.cOff.size) return;
+        tOF+=a.oF; tCF+=a.cF; tOO+=a.oOff.size; tCO+=a.cOff.size;
+        if(a.oF&&!a.cF) onlyOpen.push(d); if(a.cF&&!a.oF) onlyClose.push(d);
+        const st=(a.oF&&a.cF)?"✅":"⚠️";
+        body+=`<tr class="border-t border-slate-100"><td class="py-1 pr-1 font-bold text-slate-700">${st} ${uplEsc(d)}</td><td class="py-1 text-center text-emerald-800 font-bold">${a.oF?`${a.oF} · ${a.oOff.size}`:"—"}</td><td class="py-1 text-center text-rose-800 font-bold">${a.cF?`${a.cF} · ${a.cOff.size}`:"—"}</td></tr>`;
+    });
+    const notSeen=divs.filter(d=>!agg[d].oF&&!agg[d].cF&&!agg[d].oOff.size&&!agg[d].cOff.size);
+    let notes="";
+    if(onlyOpen.length) notes+=`<div class="text-[11px] font-bold text-amber-700">⚠️ Close file nahi mili: ${uplEsc(onlyOpen.join(", "))}</div>`;
+    if(onlyClose.length) notes+=`<div class="text-[11px] font-bold text-amber-700">⚠️ Open file nahi mili: ${uplEsc(onlyClose.join(", "))}</div>`;
+    if(ok.length&&notSeen.length) notes+=`<div class="text-[11px] text-slate-500">ℹ️ Abhi tak koi file nahi: ${uplEsc(notSeen.join(", "))}</div>`;
+    if(unmatchedIds) notes+=`<div class="text-[11px] font-bold text-rose-700">⚠️ ${unmatchedIds} ID master me nahi mile (report me "NOT IN QC LIST" me dikhenge)</div>`;
+    el.innerHTML=`<div class="rounded-xl border-2 border-purple-300 bg-white overflow-hidden lg:sticky lg:top-2">
+        <div class="bg-[#31103f] text-white px-3 py-2 text-xs font-extrabold flex justify-between items-center"><span>📊 Upload Summary</span><span>${info.length} file${info.length===1?"":"s"}</span></div>
+        <div class="p-3 space-y-2">
+            <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="bg-emerald-50 border border-emerald-200 rounded-lg py-1.5"><div class="text-[10px] font-bold text-emerald-900 uppercase">Open</div><div class="text-lg font-extrabold text-emerald-800">${nO}</div></div>
+                <div class="bg-rose-50 border border-rose-200 rounded-lg py-1.5"><div class="text-[10px] font-bold text-rose-900 uppercase">Close</div><div class="text-lg font-extrabold text-rose-800">${nC}</div></div>
+                <div class="bg-amber-50 border border-amber-200 rounded-lg py-1.5"><div class="text-[10px] font-bold text-amber-900 uppercase">Dup / Error</div><div class="text-lg font-extrabold text-amber-800">${sbDupNotes.length}/${nErr}</div></div>
+            </div>
+            ${body?`<table class="w-full text-[11px]"><thead><tr class="text-slate-500"><th class="text-left font-bold pb-1">Division</th><th class="font-bold pb-1">📥 Open<br><span class="font-medium">files · offices</span></th><th class="font-bold pb-1">📤 Close<br><span class="font-medium">files · offices</span></th></tr></thead><tbody>${body}</tbody><tfoot><tr class="border-t-2 border-slate-300 font-extrabold text-slate-800"><td class="pt-1">Total</td><td class="pt-1 text-center">${tOF} · ${tOO}</td><td class="pt-1 text-center">${tCF} · ${tCO}</td></tr></tfoot></table>`
+                 :`<div class="text-[11px] text-slate-400 font-medium py-2">Files upload hone ke baad yahan dikhega ki kis report me kis Division ke kitne office hain.</div>`}
+            ${notes}
+        </div></div>`;
 }
 
+function updateSbSlotStatuses(){
+    const listEl=document.getElementById("sbFilesList"); if(!listEl) return;
+    const info=sbFiles.map(f=>{
+        const okp=f.parsed&&f.parsed.map;
+        return {f, bd:okp?sbFileDivBreakdown(f.parsed):null, dv:okp?detectSbSlotDivision(f.parsed):null, dupOf:""};
+    });
+    const divCount={open:{},close:{}}, sigFirst={};
+    info.forEach(x=>{
+        if(x.dv&&x.dv.division&&!x.dv.mixed) divCount[x.f.side][x.dv.division]=(divCount[x.f.side][x.dv.division]||0)+1;
+        if(x.f.sig){ const k=x.f.side+"|"+x.f.sig; if(sigFirst[k]) x.dupOf=sigFirst[k]; else sigFirst[k]=x.f.fileName; }
+    });
+    listEl.innerHTML=info.length?info.map(x=>sbFileRowHtml(x,divCount)).join(""):'<div class="text-center text-xs text-slate-400 font-medium py-3">Abhi koi file upload nahi hui.</div>';
+    const dupEl=document.getElementById("sbDupBox");
+    if(dupEl){
+        if(sbDupNotes.length){
+            dupEl.classList.remove("hidden");
+            dupEl.innerHTML=`<div class="flex items-start justify-between gap-2"><div><div class="font-extrabold text-amber-900 text-xs">⚠️ ${sbDupNotes.length} file skip ki gayi (duplicate / galat type) — ek hi report do baar ginti nahi hogi</div>`
+                +sbDupNotes.map(n=>`<div class="text-[11px] text-amber-800 mt-0.5">• <b>${uplEsc(n.name)}</b> — ${uplEsc(n.why)}${n.of?` (pehle se: <b>${uplEsc(n.of)}</b>)`:""}</div>`).join("")
+                +`</div><button onclick="sbClearDupNotes()" title="Hide" class="text-amber-700 hover:text-amber-900 font-bold text-sm px-1 cursor-pointer">✕</button></div>`;
+        }else{ dupEl.classList.add("hidden"); dupEl.innerHTML=""; }
+    }
+    renderSbSummary(info);
+}
+function sbClearDupNotes(){ sbDupNotes=[]; updateSbSlotStatuses(); }
+
 // ---- drag & drop / multi-select ----
-const SB_RING={open:["ring-2","ring-offset-1","ring-emerald-500","bg-slate-50"], close:["ring-2","ring-offset-1","ring-rose-500","bg-slate-50"]};
-function handleSbDragOver(e,side,i){ e.preventDefault(); e.stopPropagation(); const z=document.getElementById(`sbDropZone_${side}_${i}`); if(z) z.classList.add(...SB_RING[side]); }
-function handleSbDragLeave(e,side,i){ e.preventDefault(); e.stopPropagation(); const z=document.getElementById(`sbDropZone_${side}_${i}`); if(z) z.classList.remove(...SB_RING.open,...SB_RING.close); }
-function handleSbDrop(e,side,i){
-    e.preventDefault(); e.stopPropagation(); handleSbDragLeave(e,side,i);
-    const files=e.dataTransfer&&e.dataTransfer.files; if(!files||!files.length) return;
-    addSbFiles(side, files, files.length===1?i:null);   // 1 file -> this slot, many files -> free slots
-}
-function handleSbBulkDragOver(e,side){ e.preventDefault(); e.stopPropagation(); const z=document.getElementById(`sbBulkZone_${side}`); if(z) z.classList.add(...SB_RING[side]); }
-function handleSbBulkDragLeave(e,side){ e.preventDefault(); e.stopPropagation(); const z=document.getElementById(`sbBulkZone_${side}`); if(z) z.classList.remove(...SB_RING.open,...SB_RING.close); }
-function handleSbBulkDrop(e,side){
-    e.preventDefault(); e.stopPropagation(); handleSbBulkDragLeave(e,side);
-    const files=e.dataTransfer&&e.dataTransfer.files; if(files&&files.length) addSbFiles(side, files, null);
-}
-function handleSbBulkSelect(side, inputEl){
-    const files=Array.from(inputEl.files||[]); inputEl.value="";
-    if(files.length) addSbFiles(side, files, null);
-}
+function sbPick(inputEl){ const files=Array.from(inputEl.files||[]); inputEl.value=""; if(files.length) addSbFiles(files); }
+function sbDropOver(e){ e.preventDefault(); e.stopPropagation(); const z=document.getElementById("sbBulkZone"); if(z) z.classList.add("ring-2","ring-offset-1","ring-purple-500","bg-slate-50"); }
+function sbDropLeave(e){ e.preventDefault(); e.stopPropagation(); const z=document.getElementById("sbBulkZone"); if(z) z.classList.remove("ring-2","ring-offset-1","ring-purple-500","bg-slate-50"); }
+function sbDrop(e){ e.preventDefault(); e.stopPropagation(); sbDropLeave(e); const files=e.dataTransfer&&e.dataTransfer.files; if(files&&files.length) addSbFiles(Array.from(files)); }
 
 async function loadSbMasterData(){
     try{
@@ -4075,56 +4177,71 @@ function toggleSbViewType(){
     document.getElementById("sbDivisionViewContainer").classList.toggle("hidden", v!=="div");
 }
 
-function handleSbFileUpload(side, slotIndex, inputEl){
-    const file=inputEl.files[0]; inputEl.value="";
-    if(file) addSbFiles(side, [file], slotIndex);
-}
+function sbValidCount(arr){ return arr.filter(x=>x&&x.map).length; }
 
 let sbQueue=Promise.resolve(), sbCalculated=false, sbStale=false;
 const sbTick=()=>new Promise(r=>setTimeout(r,10));
 
-// Adds one or many files. Files are read together; nothing is calculated until "Calculate" is pressed.
-function addSbFiles(side, fileList, startSlot){
-    const files=Array.from(fileList).filter(f=>/\.(xlsx|xls|csv)$/i.test(f.name));
-    if(!files.length) return alert("Please select Excel / CSV files (.xlsx, .xls, .csv).");
-    sbQueue=sbQueue.then(()=>doAddSbFiles(side, files, startSlot)).catch(err=>console.error(err));
+// Adds any number of files. Files are read one by one; nothing is calculated until "Calculate" is pressed.
+function addSbFiles(fileList){
+    const all=Array.from(fileList||[]), files=all.filter(f=>uplExtOk(f.name));
+    if(all.length>files.length) sbDupNotes.push({name:`${all.length-files.length} file(s)`, why:"Excel / CSV nahi thi — skip ki gayi"});
+    if(!files.length){ updateSbSlotStatuses(); return alert("Please select Excel / CSV files (.xlsx, .xls, .csv)."); }
+    sbQueue=sbQueue.then(()=>doAddSbFiles(files)).catch(err=>{ console.error(err); sbSetBusy(""); });
 }
 
-async function doAddSbFiles(side, files, startSlot){
-    const S=side==="open"?"Open":"Close", arr=side==="open"?sbOpenSlotData:sbCloseSlotData;
-    let targets=[];
-    if(startSlot!==null && startSlot!==undefined && files.length===1) targets=[startSlot];
-    else for(let i=0;i<SB_SLOT_COUNT && targets.length<files.length;i++) if(!arr[i]) targets.push(i);
-    const skipped=files.length-targets.length;
-    const use=files.slice(0,targets.length);
-    const setMsg=(slot,txt)=>{ const el=document.getElementById(`sb${S}Status${slot}`); if(el){ el.className="text-[11px] font-medium min-w-[130px] text-right leading-tight text-slate-500"; el.textContent=txt; } };
-    use.forEach((f,k)=>{ setMsg(targets[k],"⏳ Queued"); const nm=document.getElementById(`sb${S}Name${targets[k]}`); if(nm) nm.textContent="📄 "+f.name; });
-    const buffers=await Promise.all(use.map(f=>f.arrayBuffer().catch(()=>null)));   // all files are read in parallel
-    for(let k=0;k<use.length;k++){
-        const slot=targets[k];
-        setMsg(slot,"🔄 Reading..."); await sbTick();
+async function doAddSbFiles(files){
+    for(let k=0;k<files.length;k++){
+        const file=files[k];
+        sbSetBusy(`⏳ ${k+1}/${files.length} padh raha hoon: ${file.name}`); await sbTick();
+        let buffer=null; try{ buffer=await file.arrayBuffer(); }catch(e){ console.error(e); }
+        const rec={id:uplNextId(), fileName:file.name, size:file.size, buffer, side:"open", sideWhy:"", sideConf:"", sideManual:false, parsed:null, sig:"", byteHash:"", error:""};
+        if(!buffer){ rec.error="File padh nahi paayi"; sbFiles.push(rec); updateSbSlotStatuses(); continue; }
+        rec.byteHash=uplHash(buffer);
+        const same=sbFiles.find(x=>x.byteHash===rec.byteHash);
+        if(same){ sbDupNotes.push({name:file.name, of:same.fileName, why:"bilkul same file (exact copy)"}); updateSbSlotStatuses(); continue; }
         try{
-            if(!buffers[k]) throw new Error("Could not read file");
-            arr[slot]=parseSbWorkbook(buffers[k], use[k].name, side);
-        }catch(err){ console.error(err); arr[slot]={error:"Error reading file", fileName:use[k].name}; }
+            const wb=XLSX.read(buffer,{type:"array"});
+            const det=sbDetectSide(wb,file.name);
+            rec.side=det.side; rec.sideWhy=det.why; rec.sideConf=det.conf;
+            const parsed=parseSbWorkbook(wb,file.name,rec.side);
+            if(parsed.error){ rec.error=parsed.error==="Empty file"?"File khali he":parsed.error; }
+            else{
+                rec.parsed=parsed; rec.sig=sbContentSig(parsed);
+                const same2=rec.sig&&sbFiles.find(x=>x.parsed&&x.side===rec.side&&x.sig===rec.sig);
+                if(same2){ sbDupNotes.push({name:file.name, of:same2.fileName, why:"data bilkul same he (same report, alag naam se)"}); updateSbSlotStatuses(); continue; }
+            }
+        }catch(err){ console.error(err); rec.error="File read nahi ho payi (format check karein)"; }
+        buffer=null;
+        sbFiles.push(rec);
+        sbRebuildSides(); updateSbSlotStatuses();
     }
-    updateSbSlotStatuses();
-    markSbStale();
-    if(skipped>0) alert(`Only ${SB_SLOT_COUNT} files per side are allowed — ${skipped} extra file(s) were skipped. Remove a file with ✕ to free a slot.`);
+    sbSetBusy("");
+    sbRebuildSides(); updateSbSlotStatuses(); markSbStale();
 }
 
-function clearSbSlot(side, i){
-    (side==="open"?sbOpenSlotData:sbCloseSlotData)[i]=null;
-    updateSbSlotStatuses(); markSbStale();
+// User flips Open <-> Close on a file (the two sides read different columns, so it is parsed again)
+function sbSetFileSide(id, side){
+    const f=sbFiles.find(x=>x.id===id); if(!f||f.error||f.side===side||(side!=="open"&&side!=="close")) return;
+    try{
+        const wb=XLSX.read(f.buffer,{type:"array"});
+        const parsed=parseSbWorkbook(wb,f.fileName,side);
+        if(parsed.error) throw new Error(parsed.error);
+        f.side=side; f.sideManual=true; f.parsed=parsed; f.sig=sbContentSig(parsed);
+    }catch(err){ console.error(err); alert("Is file ko "+(side==="open"?"Open":"Close")+" ki tarah padh nahi paaye: "+err.message); }
+    sbRebuildSides(); updateSbSlotStatuses(); markSbStale();
+}
+function sbRemoveFile(id){
+    sbFiles=sbFiles.filter(x=>x.id!==id);
+    sbRebuildSides(); updateSbSlotStatuses(); markSbStale();
 }
 
-function sbValidCount(arr){ return arr.filter(x=>x&&x.map).length; }
 function markSbStale(){ if(sbCalculated) sbStale=true; updateSbCalcHint(); }
 function updateSbCalcHint(){
     const el=document.getElementById("sbCalcHint"), btn=document.getElementById("sbBtnCalculate");
     if(!el) return;
     const nO=sbValidCount(sbOpenSlotData), nC=sbValidCount(sbCloseSlotData);
-    let txt=`📥 Open: ${nO}/${SB_SLOT_COUNT} files · 📤 Close: ${nC}/${SB_SLOT_COUNT} files`;
+    let txt=`📥 Open: ${nO} files · 📤 Close: ${nC} files`;
     if(sbStale){ txt+=" — ⚠️ Uploads changed, press Calculate again"; el.className="text-xs font-bold text-amber-700"; }
     else if(sbCalculated){
         txt+=" — ✅ Report is up to date";
@@ -4297,8 +4414,7 @@ function exportSbModalToExcel(){
 }
 
 function resetSbData(){
-    sbOpenSlotData=new Array(SB_SLOT_COUNT).fill(null);
-    sbCloseSlotData=new Array(SB_SLOT_COUNT).fill(null);
+    sbFiles=[]; sbDupNotes=[]; sbOpenSlotData=[]; sbCloseSlotData=[]; sbSetBusy("");
     sbOpenTotals={byOffice:{},unmatched:{}}; sbCloseTotals={byOffice:{},unmatched:{}}; sbCombinedList=[]; sbSplitInfo={shared:0};
     sbCalculated=false; sbStale=false;
     ["sbKpiOffices","sbKpiOpen","sbKpiClose","sbKpiNet"].forEach(id=>{ const e=document.getElementById(id); if(e) e.textContent="0"; });
@@ -4330,8 +4446,7 @@ loadSbMasterData();
 // ================= POSB (Product Wise A/C Report) Module =================
 // Uses the SAME sbOfficesByOfficeId / sbIdToOffices master mapping loaded above for
 // Office ID, BO ID/SOL ID, Sub-Division & Division — no separate master sheet needed.
-const POSB_SLOT_COUNT=7;
-let posbSlotData=new Array(POSB_SLOT_COUNT).fill(null), posbCombinedList=[], posbUnmatchedList=[], posbNotCounted=[], posbFileRecon=[],
+let posbSlotData=[], posbDupNotes=[], posbCombinedList=[], posbUnmatchedList=[], posbNotCounted=[], posbFileRecon=[],
     posbCalculated=false, posbStale=false, posbDivNameIndex=null, posbDivBoIndex={}, posbQueue=Promise.resolve();
 const posbTick=()=>new Promise(r=>setTimeout(r,10));
 
@@ -4546,84 +4661,154 @@ function parsePosbWorkbook(buf, fileName){
     return {fileName, division, detect, matched, unmatched, excluded, totalRows, sum};
 }
 
+// ---- upload UI : ONE drop zone, unlimited files, Division detected automatically, exact copies caught ----
+function posbContentSig(rows){
+    const hdr=findPosbHeader(rows); if(!hdr) return "";
+    const out=[];
+    for(let r=hdr.headerRowIdx+1;r<rows.length;r++){
+        const row=rows[r]; if(!row||!row.length) continue;
+        const nm=String(row[hdr.nameIdx]||"").trim(); if(!nm||POSB_TOTAL_RE.test(nm)) continue;
+        out.push(posbNormName(nm)+":"+hdr.numCols.map(c=>String(row[c]==null?"":row[c]).trim()).join(","));
+    }
+    return out.length?uplHash(out.sort().join(";")):"";
+}
+function posbSetBusy(msg){
+    const el=document.getElementById("posbBusyBar"); if(!el) return;
+    if(!msg){ el.classList.add("hidden"); el.textContent=""; return; }
+    el.classList.remove("hidden"); el.textContent=msg;
+}
 function renderPosbUploadSlots(){
-    const c=document.getElementById("posbUploadsContainer");
-    if(!c) return;
-    c.innerHTML=Array.from({length:POSB_SLOT_COUNT},(_,i)=>`
-        <div id="posbDropZone_${i}" class="flex items-center gap-2 bg-white border border-purple-200 border-dashed rounded-lg px-3 py-2 transition">
-            <div class="flex-1 min-w-0"><div id="posbName${i}" class="text-xs font-bold text-slate-600 truncate">📁 File ${i+1}</div></div>
-            <label class="cursor-pointer bg-purple-700 hover:bg-purple-800 text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-lg shadow shrink-0">📤 Upload<input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handlePosbFileUpload(${i}, this)"></label>
-            <span id="posbStatus${i}" class="text-[11px] text-slate-500 font-medium min-w-[130px] text-right leading-tight">Pending</span>
-            <button id="posbClear${i}" onclick="clearPosbSlot(${i})" title="Remove this file" class="hidden text-slate-400 hover:text-rose-700 font-bold text-sm leading-none px-1 cursor-pointer">✕</button>
-        </div>`).join("");
-    updatePosbSlotStatuses();
-}
-function handlePosbFileUpload(i, inputEl){ const file=inputEl.files[0]; inputEl.value=""; if(file) addPosbFiles([file], i); }
-function handlePosbBulkSelect(inputEl){ const files=Array.from(inputEl.files||[]); inputEl.value=""; if(files.length) addPosbFiles(files, null); }
-function handlePosbBulkDragOver(e){ e.preventDefault(); e.stopPropagation(); const z=document.getElementById("posbBulkZone"); if(z) z.classList.add("ring-2","ring-offset-1","ring-purple-500","bg-slate-50"); }
-function handlePosbBulkDragLeave(e){ e.preventDefault(); e.stopPropagation(); const z=document.getElementById("posbBulkZone"); if(z) z.classList.remove("ring-2","ring-offset-1","ring-purple-500","bg-slate-50"); }
-function handlePosbBulkDrop(e){ e.preventDefault(); e.stopPropagation(); handlePosbBulkDragLeave(e); const files=e.dataTransfer&&e.dataTransfer.files; if(files&&files.length) addPosbFiles(Array.from(files), null); }
-
-function addPosbFiles(fileList, startSlot){
-    const files=Array.from(fileList).filter(f=>/\.(xlsx|xls|csv)$/i.test(f.name));
-    if(!files.length) return alert("Please select Excel / CSV files (.xlsx, .xls, .csv).");
-    posbQueue=posbQueue.then(()=>doAddPosbFiles(files, startSlot)).catch(err=>console.error(err));
-}
-async function doAddPosbFiles(files, startSlot){
-    let targets=[];
-    if(startSlot!==null && startSlot!==undefined && files.length===1) targets=[startSlot];
-    else for(let i=0;i<POSB_SLOT_COUNT && targets.length<files.length;i++) if(!posbSlotData[i]) targets.push(i);
-    const skipped=files.length-targets.length;
-    const use=files.slice(0,targets.length);
-    const setMsg=(slot,txt)=>{ const el=document.getElementById(`posbStatus${slot}`); if(el){ el.className="text-[11px] font-medium min-w-[130px] text-right leading-tight text-slate-500"; el.textContent=txt; } };
-    use.forEach((f,k)=>{ setMsg(targets[k],"⏳ Queued"); const nm=document.getElementById(`posbName${targets[k]}`); if(nm) nm.textContent="📄 "+f.name; });
-    const buffers=await Promise.all(use.map(f=>f.arrayBuffer().catch(()=>null)));
-    buildPosbDivNameIndex();
-    for(let k=0;k<use.length;k++){
-        const slot=targets[k];
-        setMsg(slot,"🔄 Reading..."); await posbTick();
-        let detect=null;
-        try{
-            if(buffers[k] && Object.keys(sbOfficesByOfficeId).length){
-                const rr=posbGetRows(buffers[k]);
-                detect=rr?posbDetectDivision(rr,use[k].name):null;
-            }
-        }catch(e){ console.error(e); }
-        posbSlotData[slot]={fileName:use[k].name, buffer:buffers[k], detect};
+    // master may have loaded (or mapping changed) after the files were added — detect Division again
+    if(Object.keys(sbOfficesByOfficeId).length){
+        buildPosbDivNameIndex();
+        posbSlotData.forEach(s=>{ if(!s.error && s.buffer && !s.detect){ try{ const rr=posbGetRows(s.buffer); s.detect=rr?posbDetectDivision(rr,s.fileName):null; }catch(e){ console.error(e); } } });
     }
     updatePosbSlotStatuses();
-    markPosbStale();
-    if(skipped>0) alert(`Only ${POSB_SLOT_COUNT} files are allowed — ${skipped} extra file(s) were skipped. Remove a file with ✕ to free a slot.`);
 }
-function clearPosbSlot(i){
-    posbSlotData[i]=null;
+function handlePosbBulkSelect(inputEl){ const files=Array.from(inputEl.files||[]); inputEl.value=""; if(files.length) addPosbFiles(files); }
+function handlePosbBulkDragOver(e){ e.preventDefault(); e.stopPropagation(); const z=document.getElementById("posbBulkZone"); if(z) z.classList.add("ring-2","ring-offset-1","ring-purple-500","bg-slate-50"); }
+function handlePosbBulkDragLeave(e){ e.preventDefault(); e.stopPropagation(); const z=document.getElementById("posbBulkZone"); if(z) z.classList.remove("ring-2","ring-offset-1","ring-purple-500","bg-slate-50"); }
+function handlePosbBulkDrop(e){ e.preventDefault(); e.stopPropagation(); handlePosbBulkDragLeave(e); const files=e.dataTransfer&&e.dataTransfer.files; if(files&&files.length) addPosbFiles(Array.from(files)); }
+
+function addPosbFiles(fileList){
+    const all=Array.from(fileList||[]), files=all.filter(f=>uplExtOk(f.name));
+    if(all.length>files.length) posbDupNotes.push({name:`${all.length-files.length} file(s)`, why:"Excel / CSV nahi thi — skip ki gayi"});
+    if(!files.length){ updatePosbSlotStatuses(); return alert("Please select Excel / CSV files (.xlsx, .xls, .csv)."); }
+    posbQueue=posbQueue.then(()=>doAddPosbFiles(files)).catch(err=>{ console.error(err); posbSetBusy(""); });
+}
+async function doAddPosbFiles(files){
+    if(Object.keys(sbOfficesByOfficeId).length) buildPosbDivNameIndex();
+    for(let k=0;k<files.length;k++){
+        const file=files[k];
+        posbSetBusy(`⏳ ${k+1}/${files.length} padh raha hoon: ${file.name}`); await posbTick();
+        let buffer=null; try{ buffer=await file.arrayBuffer(); }catch(e){ console.error(e); }
+        const rec={id:uplNextId(), fileName:file.name, size:file.size, buffer, byteHash:"", sig:"", detect:null, error:"", dupOfName:""};
+        if(!buffer){ rec.error="File padh nahi paayi"; posbSlotData.push(rec); updatePosbSlotStatuses(); continue; }
+        rec.byteHash=uplHash(buffer);
+        const same=posbSlotData.find(x=>x.byteHash===rec.byteHash);
+        if(same){ posbDupNotes.push({name:file.name, of:same.fileName, why:"bilkul same file (exact copy) — ek report do baar ho gayi"}); updatePosbSlotStatuses(); continue; }
+        try{
+            const rr=posbGetRows(buffer);
+            if(!rr) rec.error="File khali he";
+            else if(!findPosbHeader(rr)) rec.error='"NAME" column nahi mila — ye Product Wise A/C Report nahi lagti';
+            else{
+                rec.sig=posbContentSig(rr);
+                const same2=rec.sig&&posbSlotData.find(x=>!x.error&&x.sig===rec.sig);
+                if(same2){ posbDupNotes.push({name:file.name, of:same2.fileName, why:"data bilkul same he (same report, alag naam se) — ek report do baar ho gayi"}); updatePosbSlotStatuses(); continue; }
+                if(Object.keys(sbOfficesByOfficeId).length) rec.detect=posbDetectDivision(rr,file.name);
+            }
+        }catch(err){ console.error(err); rec.error="File read nahi ho payi (format check karein)"; }
+        posbSlotData.push(rec);
+        updatePosbSlotStatuses();
+    }
+    posbSetBusy("");
     updatePosbSlotStatuses(); markPosbStale();
 }
-function updatePosbSlotStatuses(){
-    posbSlotData.forEach((slot,i)=>{
-        const el=document.getElementById(`posbStatus${i}`), nm=document.getElementById(`posbName${i}`), clr=document.getElementById(`posbClear${i}`);
-        if(!el) return;
-        const base="text-[11px] font-medium min-w-[130px] text-right leading-tight ";
-        if(!slot){ el.className=base+"text-slate-500"; el.textContent="Pending"; if(nm){nm.textContent=`📁 File ${i+1}`; nm.title="";} if(clr) clr.classList.add("hidden"); return; }
-        if(nm){ nm.textContent="📄 "+slot.fileName; nm.title=slot.fileName; }
-        if(clr) clr.classList.remove("hidden");
-        const dt=slot.detect;
+function clearPosbSlot(id){
+    posbSlotData=posbSlotData.filter(x=>x.id!==id);
+    updatePosbSlotStatuses(); markPosbStale();
+}
+function posbClearDupNotes(){ posbDupNotes=[]; updatePosbSlotStatuses(); }
+
+function posbFileRowHtml(s, divCount){
+    const border=s.error?"border-rose-400":"border-purple-300";
+    let detail="";
+    if(s.error) detail=`<span class="text-rose-700 font-bold">❌ ${uplEsc(s.error)}</span>`;
+    else{
+        const dt=s.detect;
         if(dt && dt.division){
-            el.className=base+(dt.mixed?"text-amber-700 font-bold":"text-emerald-800 font-bold");
-            el.innerHTML=`${dt.mixed?"⚠️":"✅"} ${dt.division}${dt.mixed?" (mixed?)":""}<br><span class="font-medium text-slate-500">${dt.matched}/${dt.total} rows master se mile</span>`;
+            const top=Object.entries(dt.scores||{}).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([d,n])=>`<b>${uplEsc(d)}</b>: ${n} offices`).join(" · ");
+            detail=`<span class="${dt.mixed?"text-amber-700":"text-emerald-800"} font-bold">${dt.mixed?"⚠️ Mixed —":"✅"} ${uplEsc(dt.division)}</span><div class="text-[11px] text-slate-600">${top||"—"}</div><div class="text-[10px] text-slate-400">${dt.matched}/${dt.total} rows master se mile · ${uplFmtSize(s.size)}</div>`;
+            if(!dt.mixed && divCount[dt.division]>1) detail+=`<div class="text-[10px] font-bold text-amber-700">⚠️ ${uplEsc(dt.division)} ki ${divCount[dt.division]} files hain — duplicate to nahi?</div>`;
         }else if(dt){
-            el.className=base+"text-rose-700 font-bold"; el.innerHTML="⚠️ Division detect nahi hui";
+            detail=`<span class="text-rose-700 font-bold">⚠️ Division detect nahi hui</span><div class="text-[10px] text-slate-400">${uplFmtSize(s.size)}</div>`;
         }else{
-            el.className=base+"text-emerald-800 font-bold"; el.textContent="✅ Ready";
+            detail=`<span class="text-slate-500 font-bold">⏳ Master load hote hi Division detect hogi</span>`;
         }
+        if(s.dupOfName) detail+=`<div class="text-[10px] font-bold text-rose-700">⚠️ Content <b>${uplEsc(s.dupOfName)}</b> jaisa hi he — ek file ✕ kar dein</div>`;
+    }
+    return `<div class="rounded-lg border ${border} bg-white px-3 py-2 flex flex-wrap items-start gap-2">
+        <div class="flex-1 min-w-[170px]"><span class="text-xs font-bold text-slate-700 truncate block max-w-full" title="${uplEsc(s.fileName)}">📄 ${uplEsc(s.fileName)}</span></div>
+        <div class="text-[11px] min-w-[150px] flex-1">${detail}</div>
+        <button onclick="clearPosbSlot(${s.id})" title="Remove this file" class="text-slate-400 hover:text-rose-700 font-bold text-base leading-none px-1.5 cursor-pointer shrink-0">✕</button>
+    </div>`;
+}
+function renderPosbSummary(){
+    const el=document.getElementById("posbSummaryPanel"); if(!el) return;
+    const ok=posbSlotData.filter(s=>!s.error), nErr=posbSlotData.length-ok.length;
+    const divs=(typeof posbDivisionOptions==="function"?posbDivisionOptions():[]).filter(d=>!sehOff("posbSehore",d));
+    const agg={}; divs.forEach(d=>agg[d]={f:0,off:0});
+    let undetected=0;
+    ok.forEach(s=>{
+        const sc=(s.detect&&s.detect.scores)||{}, mx=Math.max(0,...Object.values(sc));
+        if(!Object.keys(sc).length) undetected++;
+        Object.entries(sc).forEach(([d,n])=>{ if(!agg[d]) return; agg[d].off+=n; if(n>=Math.max(1,mx*0.2)) agg[d].f++; });
     });
+    let body="", tF=0, tO=0;
+    divs.forEach(d=>{ const a=agg[d]; if(!a.f&&!a.off) return; tF+=a.f; tO+=a.off; body+=`<tr class="border-t border-slate-100"><td class="py-1 pr-1 font-bold text-slate-700">✅ ${uplEsc(d)}</td><td class="py-1 text-center font-bold text-purple-900">${a.f}</td><td class="py-1 text-center font-bold text-purple-900">${a.off}</td></tr>`; });
+    const notSeen=divs.filter(d=>!agg[d].f&&!agg[d].off);
+    let notes="";
+    if(ok.length&&notSeen.length) notes+=`<div class="text-[11px] text-slate-500">ℹ️ Abhi tak koi file nahi: ${uplEsc(notSeen.join(", "))}</div>`;
+    if(undetected) notes+=`<div class="text-[11px] font-bold text-rose-700">⚠️ ${undetected} file ki Division detect nahi hui</div>`;
+    el.innerHTML=`<div class="rounded-xl border-2 border-purple-300 bg-white overflow-hidden lg:sticky lg:top-2">
+        <div class="bg-[#31103f] text-white px-3 py-2 text-xs font-extrabold flex justify-between items-center"><span>📊 Upload Summary</span><span>${posbSlotData.length} file${posbSlotData.length===1?"":"s"}</span></div>
+        <div class="p-3 space-y-2">
+            <div class="grid grid-cols-2 gap-2 text-center">
+                <div class="bg-purple-50 border border-purple-200 rounded-lg py-1.5"><div class="text-[10px] font-bold text-purple-900 uppercase">Valid files</div><div class="text-lg font-extrabold text-purple-950">${ok.length}</div></div>
+                <div class="bg-amber-50 border border-amber-200 rounded-lg py-1.5"><div class="text-[10px] font-bold text-amber-900 uppercase">Dup / Error</div><div class="text-lg font-extrabold text-amber-800">${posbDupNotes.length}/${nErr}</div></div>
+            </div>
+            ${body?`<table class="w-full text-[11px]"><thead><tr class="text-slate-500"><th class="text-left font-bold pb-1">Division</th><th class="font-bold pb-1">Files</th><th class="font-bold pb-1">Offices</th></tr></thead><tbody>${body}</tbody><tfoot><tr class="border-t-2 border-slate-300 font-extrabold text-slate-800"><td class="pt-1">Total</td><td class="pt-1 text-center">${tF}</td><td class="pt-1 text-center">${tO}</td></tr></tfoot></table>`
+                 :`<div class="text-[11px] text-slate-400 font-medium py-2">Files upload hone ke baad yahan dikhega ki kis report me kis Division ke kitne office hain.</div>`}
+            ${notes}
+        </div></div>`;
+}
+function updatePosbSlotStatuses(){
+    const listEl=document.getElementById("posbUploadsContainer"); if(!listEl) return;
+    const divCount={}, sigFirst={};
+    posbSlotData.forEach(s=>{
+        s.dupOfName="";
+        if(s.error) return;
+        const dt=s.detect; if(dt&&dt.division&&!dt.mixed) divCount[dt.division]=(divCount[dt.division]||0)+1;
+        if(s.sig){ if(sigFirst[s.sig]) s.dupOfName=sigFirst[s.sig]; else sigFirst[s.sig]=s.fileName; }
+    });
+    listEl.innerHTML=posbSlotData.length?posbSlotData.map(s=>posbFileRowHtml(s,divCount)).join(""):'<div class="text-center text-xs text-slate-400 font-medium py-3">Abhi koi file upload nahi hui.</div>';
+    const dupEl=document.getElementById("posbDupBox");
+    if(dupEl){
+        if(posbDupNotes.length){
+            dupEl.classList.remove("hidden");
+            dupEl.innerHTML=`<div class="flex items-start justify-between gap-2"><div><div class="font-extrabold text-amber-900 text-xs">⚠️ ${posbDupNotes.length} file skip ki gayi (duplicate / galat type) — ek hi report do baar ginti nahi hogi</div>`
+                +posbDupNotes.map(n=>`<div class="text-[11px] text-amber-800 mt-0.5">• <b>${uplEsc(n.name)}</b> — ${uplEsc(n.why)}${n.of?` (pehle se: <b>${uplEsc(n.of)}</b>)`:""}</div>`).join("")
+                +`</div><button onclick="posbClearDupNotes()" title="Hide" class="text-amber-700 hover:text-amber-900 font-bold text-sm px-1 cursor-pointer">✕</button></div>`;
+        }else{ dupEl.classList.add("hidden"); dupEl.innerHTML=""; }
+    }
+    renderPosbSummary();
 }
 function markPosbStale(){ if(posbCalculated) posbStale=true; updatePosbCalcHint(); }
 function updatePosbCalcHint(){
     const el=document.getElementById("posbCalcHint"), btn=document.getElementById("posbBtnCalculate");
     if(!el) return;
-    const n=posbSlotData.filter(Boolean).length;
-    let txt=`📥 ${n}/${POSB_SLOT_COUNT} files uploaded`;
+    const n=posbSlotData.filter(s=>!s.error).length;
+    let txt=`📥 ${n} files uploaded`;
     if(posbStale){ txt+=" — ⚠️ Uploads changed, press Calculate again"; el.className="text-xs font-bold text-amber-700"; }
     else if(posbCalculated){ txt+=" — ✅ Report is up to date"; el.className="text-xs font-bold text-emerald-700"; }
     else el.className="text-xs font-semibold text-slate-500";
@@ -4633,7 +4818,7 @@ function updatePosbCalcHint(){
 
 async function calculatePosbReport(){
     if(!Object.keys(sbOfficesByOfficeId).length) return alert("Master list is not loaded yet. Please wait for 'SB Master Synced' and try again.");
-    const filled=posbSlotData.map((s,i)=>({s,i})).filter(x=>x.s);
+    const filled=posbSlotData.map((s,i)=>({s,i})).filter(x=>x.s&&!x.s.error);
     if(!filled.length) return alert("Please upload Product Wise A/C Report files first.");
     const btn=document.getElementById("posbBtnCalculate");
     if(btn){ btn.disabled=true; btn.textContent="🔄 Calculating..."; }
@@ -4828,7 +5013,7 @@ function togglePosbViewType(){
     document.getElementById("posbDivisionViewContainer").classList.toggle("hidden", v!=="div");
 }
 function resetPosbData(){
-    posbSlotData=new Array(POSB_SLOT_COUNT).fill(null);
+    posbSlotData=[]; posbDupNotes=[]; posbSetBusy("");
     posbCombinedList=[]; posbUnmatchedList=[]; posbNotCounted=[]; posbFileRecon=[]; posbCalculated=false; posbStale=false;
     renderPosbUploadSlots();
     renderPosbSubDivisionTable(); renderPosbDivisionTable(); renderPosbOfficeTable();
