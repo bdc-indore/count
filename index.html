@@ -219,7 +219,7 @@
                 </div>
                 <div class="flex items-center gap-2 flex-wrap">
                     <button onclick="exportPmegpExcel()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow cursor-pointer">📥 Excel (All Views)</button>
-                    <button onclick="exportPmegpAllPendingUnitsExcel()" class="bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow cursor-pointer" title="All pending units, all phases, in uploaded CSV column format">📥 Pendency of All PMEGP Units (Excel)</button>
+                    <button onclick="exportPmegpAllPendingUnitsExcel()" class="bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow cursor-pointer" title="Pending units for the selected Region, Division and Sehore filters">📥 Filtered Pendency (Excel)</button>
                     <button onclick='exportPmegpPDF()' class="bg-rose-800 hover:bg-rose-900 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow cursor-pointer">📄 PDF Report</button>
                     <button onclick='exportTableJPEG("pmegpTableContainer","PMEGP_Inspection_Report")' class="bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow cursor-pointer">📸 JPEG</button>
                 </div>
@@ -276,7 +276,8 @@
                 <div id="pmegpDivisionView" class="overflow-x-auto p-1">
                     <div class="text-center mb-3">
                         <h2 class="text-lg font-extrabold text-[#31103f]">PMEGP Division-Wise Phase Target, Pending & % Inspected Report</h2>
-                        <p class="text-xs text-slate-500">Click any division name or pending/allotted count to view complete unit breakdown.</p>
+                        <p class="text-xs text-slate-500">Click a division or pending count to view unit details and download Excel or PDF.</p>
+                        <button type="button" onclick="openPmegpPhaseWiseInspections()" class="mt-2 rounded-lg bg-purple-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-purple-800">Phase-wise Inspected Units</button>
                     </div>
                     <div id="pmegpKpiCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-4">
                         <div class="bg-white rounded-xl border border-purple-200 shadow-sm p-3 text-center"><p class="text-[10px] font-bold uppercase tracking-wide text-slate-500">Total Alloted</p><p id="kpiPmegpAlloted" class="text-xl font-extrabold text-[#31103f] mt-1">0</p></div>
@@ -1054,10 +1055,11 @@
             <div><h3 id="pmegpModalTitle" class="font-bold text-lg">PMEGP Unit Details List</h3><p id="pmegpModalSubtitle" class="text-xs text-purple-200">Inspected / Pending unit information</p></div>
             <div class="flex items-center gap-3">
                 <button onclick="exportPmegpModalToExcel()" class="bg-emerald-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow">📥 Excel</button>
+                <button onclick="exportPmegpModalToPDF()" class="bg-rose-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow">📄 PDF</button>
                 <button onclick='closeModal("pmegpDrilldownModal")' class="bg-purple-950 text-white w-8 h-8 rounded-full flex items-center justify-center font-bold">✕</button>
             </div>
         </div>
-        <div class="p-6 overflow-y-auto flex-grow overflow-x-auto"><table class="nil-table" id="tablePmegpModalUnits"><thead><tr><th style="width:5%">#</th><th style="width:20%">Unit ID (App ID)</th><th style="width:15%">Division</th><th style="width:10%">Region</th><th style="width:10%">Phase</th><th style="width:20%">Inspected By</th><th style="width:10%">Date</th><th style="width:10%">Status</th></tr></thead><tbody class="text-xs"></tbody></table></div>
+        <div class="p-6 overflow-y-auto flex-grow overflow-x-auto"><table class="nil-table" id="tablePmegpModalUnits"><thead></thead><tbody class="text-xs"></tbody></table></div>
     </div>
 </div>
 
@@ -2245,6 +2247,7 @@ async function loadPmegpMasterData(){
         updatePmegpDivisionDropdown("All");
 
         t.innerHTML=`✅ Master Loaded (${Object.keys(pmegpMasterMap).length} Units)`;
+        if(pmegpUploadedRaw.length)processPmegpData();
     }catch(e){
         console.error("Error loading PMEGP Master:",e),t.innerHTML="⚠️ PMEGP Master sync failed";
     }
@@ -2286,6 +2289,34 @@ function onPmegpRegionChange(){
     renderPmegpViews();
 }
 
+const PMEGP_PHASES=["1st","2nd","3rd","4th"];
+function getPmegpFilteredDivisions(division="ALL", region="ALL"){
+    const selectedRegion=document.getElementById("pmegpFilterRegion").value;
+    const selectedDivision=document.getElementById("pmegpFilterDivision").value;
+    return pmegpProcessedDivisions.filter(item=>
+        !pmegpSkipDiv(item.division) &&
+        (selectedRegion==="All" || item.region===selectedRegion) &&
+        (selectedDivision==="All" || item.division===selectedDivision) &&
+        (region==="ALL" || item.region===region) &&
+        (division==="ALL" || item.division===division)
+    );
+}
+function getPmegpPendingUnits(division="ALL", phaseKey="ALL", region="ALL"){
+    const phases=phaseKey==="ALL"?PMEGP_PHASES:phaseKey==="123"?PMEGP_PHASES.slice(0,3):[phaseKey];
+    return getPmegpFilteredDivisions(division,region).flatMap(item=>
+        phases.flatMap(phase=>item.phases[phase].pendingUnits)
+    );
+}
+function pmegpFilterLabel(){
+    const region=document.getElementById("pmegpFilterRegion").value;
+    const division=document.getElementById("pmegpFilterDivision").value;
+    return [
+        region==="All"?"All Regions":region,
+        division==="All"?"All Divisions":division,
+        pmegpWithoutSehore()?"Without Sehore":"With Sehore"
+    ].join(" | ");
+}
+
 function processPmegpData(){
     const inspectedMap={};
     pmegpUploadedRaw.forEach(e=>{
@@ -2296,37 +2327,42 @@ function processPmegpData(){
     });
     
     const e={};
-    Object.values(pmegpMasterMap).forEach(o=>{
-        const n=o.division||"NOT IN QC LIST",i=o.region||"HQ",s=o.phase||"1st";
-        e[n]||(e[n]={division:n,region:i,phases:{"1st":{alloted:0,inspected:0,pending:0,units:[],pendingUnits:[]},"2nd":{alloted:0,inspected:0,pending:0,units:[],pendingUnits:[]},"3rd":{alloted:0,inspected:0,pending:0,units:[],pendingUnits:[]},"4th":{alloted:0,inspected:0,pending:0,units:[],pendingUnits:[]}},totalAlloted:0,totalInspected:0});
-        e[n].phases[s].alloted++,e[n].totalAlloted++;
-        
-        const l=inspectedMap[o.appId.toUpperCase()] || inspectedMap[cleanUnitId(o.appId)];
-        if(l){
-            e[n].phases[s].inspected++;
-            e[n].totalInspected++;
-            e[n].phases[s].units.push({...o,inspBy:l.inspBy,date:l.date,status:l.status});
-        } else {
-            e[n].phases[s].pendingUnits.push({...o,inspBy:"-",date:"-",status:"Pending"});
+    const divisionRow=(division,region)=>{
+        const key=JSON.stringify([region,division]);
+        return e[key]??={
+            division,region,
+            phases:Object.fromEntries(PMEGP_PHASES.map(phase=>[phase,{alloted:0,inspected:0,pending:0,units:[],pendingUnits:[]}])),
+            totalAlloted:0,totalInspected:0
+        };
+    };
+    Object.values(pmegpMasterMap).forEach(unit=>{
+        const div=divisionRow(unit.division||"NOT IN QC LIST",unit.region||"HQ");
+        const phase=div.phases[unit.phase];
+        phase.alloted++;
+        div.totalAlloted++;
+        const inspection=inspectedMap[unit.appId.toUpperCase()] || inspectedMap[cleanUnitId(unit.appId)];
+        if(inspection){
+            phase.inspected++;
+            div.totalInspected++;
+            phase.units.push({...unit,district:unit.district||inspection.district,inspBy:inspection.inspBy,date:inspection.date,status:inspection.status});
+        }else{
+            phase.pendingUnits.push({...unit,inspBy:"-",date:"-",status:"Pending"});
         }
     });
 
     pmegpUploadedRaw.forEach(rawItem=>{
-        let master=pmegpMasterMap[rawItem.unitId.toUpperCase()] || pmegpMasterNormalizedMap[cleanUnitId(rawItem.unitId)];
+        const master=pmegpMasterMap[rawItem.unitId.toUpperCase()] || pmegpMasterNormalizedMap[cleanUnitId(rawItem.unitId)];
         if(!master){
-            const divName = "NOT IN QC LIST";
-            const regName = "HQ";
-            const phase = "1st";
-            e[divName]||(e[divName]={division:divName,region:regName,phases:{"1st":{alloted:0,inspected:0,pending:0,units:[],pendingUnits:[]},"2nd":{alloted:0,inspected:0,pending:0,units:[],pendingUnits:[]},"3rd":{alloted:0,inspected:0,pending:0,units:[],pendingUnits:[]},"4th":{alloted:0,inspected:0,pending:0,units:[],pendingUnits:[]}},totalAlloted:0,totalInspected:0});
-            e[divName].phases[phase].inspected++;
-            e[divName].totalInspected++;
-            e[divName].phases[phase].units.push({appId:rawItem.unitId,phase:phase,division:divName,region:regName,inspBy:rawItem.inspBy,date:rawItem.date,status:rawItem.status});
+            const div=divisionRow("NOT IN QC LIST","HQ");
+            div.phases["1st"].inspected++;
+            div.totalInspected++;
+            div.phases["1st"].units.push({appId:rawItem.unitId,phase:"1st",division:div.division,region:div.region,district:rawItem.district,inspBy:rawItem.inspBy,date:rawItem.date,status:rawItem.status});
         }
     });
 
     Object.values(e).forEach(div=>{
-        ["1st","2nd","3rd","4th"].forEach(ph=>{
-            div.phases[ph].pending = Math.max(0, div.phases[ph].alloted - div.phases[ph].inspected);
+        PMEGP_PHASES.forEach(ph=>{
+            div.phases[ph].pending=div.phases[ph].pendingUnits.length;
         });
         div.pending123 = div.phases["1st"].pending + div.phases["2nd"].pending + div.phases["3rd"].pending;
         div.pending4th = div.phases["4th"].pending;
@@ -2504,7 +2540,7 @@ function getPmegpMonthData(){
         if(k==="NA")noDate=true;else months.add(k);
         divs[dn]||(divs[dn]={division:dn,region:rg,counts:{},total:0,units:[]});
         divs[dn].counts[k]=(divs[dn].counts[k]||0)+1;divs[dn].total++;
-        divs[dn].units.push({appId:r.unitId,division:dn,region:rg,phase:master?master.phase:"1st",inspBy:r.inspBy,date:r.dateDisp||r.date||"-",status:r.status,monthKey:k});
+        divs[dn].units.push({appId:r.unitId,division:dn,region:rg,phase:master?master.phase:"1st",district:master?.district||r.district,inspBy:r.inspBy,date:r.dateDisp||r.date||"-",status:r.status,monthKey:k});
     });
     // continuous month range
     let cols=[];
@@ -2544,22 +2580,8 @@ function openPmegpMonthUnitsModal(division,k){
     rows.forEach(r=>{if("ALL"===division||r.division===division)r.units.forEach(u=>{if("ALL"===k||u.monthKey===k)list.push(u)})});
     if(!list.length)return alert("No units found.");
     const lbl=("ALL"===k?"All Months":k==="NA"?"Date Not Available":pmegpMonthLabel(k));
-    pmegpModalExportData=list.map((t,e)=>({"S.No":e+1,"Unit ID":t.appId,Division:t.division,Region:t.region,Phase:t.phase,"Inspected By":t.inspBy,"Inspected Date":t.date,Status:t.status}));
-    document.getElementById("pmegpModalTitle").textContent=`Month Wise Inspections: ${division==="ALL"?"All Divisions":division} (${lbl})`;
-    document.getElementById("pmegpModalSubtitle").textContent=`Total ${list.length} units inspected.`;
-    document.querySelector("#tablePmegpModalUnits tbody").innerHTML=list.map((t,e)=>`
-        <tr class="hover:bg-slate-50 border-b border-slate-100">
-            <td>${e+1}</td>
-            <td class="font-mono font-bold text-purple-950">${t.appId}</td>
-            <td>${t.division}</td>
-            <td>${t.region}</td>
-            <td><span class="bg-purple-100 text-purple-950 px-2 py-0.5 rounded font-bold">${t.phase}</span></td>
-            <td class="text-left font-semibold text-blue-900">${t.inspBy}</td>
-            <td>${t.date}</td>
-            <td><span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold">${t.status}</span></td>
-        </tr>`).join("");
-    openModal("pmegpDrilldownModal");
-    logGeneratedReport(`PMEGP Month Wise Details (${division}, ${lbl})`,()=>exportPmegpModalToExcel());
+    showPmegpUnitsModal(list,`Month Wise Inspections: ${division==="ALL"?"All Divisions":division} (${lbl})`,
+        `Total ${list.length} units inspected.`);
 }
 
 function renderPmegpViews(){
@@ -2570,11 +2592,7 @@ function renderPmegpViews(){
           o=document.querySelector("#tablePmegpDivision tfoot");
     e.innerHTML="",o.innerHTML="";
     
-    const filteredDivs=pmegpProcessedDivisions.filter(item=>{
-        const regMatch = ("All"===selReg || item.region===selReg);
-        const divMatch = ("All"===selDiv || item.division===selDiv);
-        return regMatch && divMatch && !pmegpSkipDiv(item.division);
-    });
+    const filteredDivs=getPmegpFilteredDivisions();
 
     if(filteredDivs.length){
         let sno=1,
@@ -2585,6 +2603,8 @@ function renderPmegpViews(){
             totAllot=0,totPend123=0,totPend4th=0,totPendingAll=0,totInspected=0,totInsp4th=0;
 
         filteredDivs.forEach(item=>{
+            const divArg=pmgEscape(JSON.stringify(item.division));
+            const regionArg=pmgEscape(JSON.stringify(item.region));
             const a1=item.phases["1st"].alloted, i1=item.phases["1st"].inspected, p1=item.phases["1st"].pending,
                   a2=item.phases["2nd"].alloted, i2=item.phases["2nd"].inspected, p2=item.phases["2nd"].pending,
                   a3=item.phases["3rd"].alloted, i3=item.phases["3rd"].inspected, p3=item.phases["3rd"].pending,
@@ -2605,25 +2625,25 @@ function renderPmegpViews(){
             const tr=document.createElement("tr");
             tr.innerHTML=`
                 <td>${sno++}</td>
-                <td class="${divStyle} text-left font-bold clickable-cell" onclick="openPmegpDivisionCompleteModal('${item.division}')">${item.division}</td>
+                <td class="${divStyle} text-left font-bold clickable-cell" onclick="openPmegpDivisionCompleteModal(${divArg}, ${regionArg})">${item.division}</td>
                 <td class="font-bold text-slate-600">${item.region}</td>
                 <td>${a1}</td>
                 <td class="font-bold text-emerald-700 bg-emerald-50/50">${i1}</td>
-                <td class="clickable-cell font-bold text-rose-700 bg-rose-50/50" onclick="openPmegpPendingUnitsModal('${item.division}', '1st')">${p1}</td>
+                <td class="clickable-cell font-bold text-rose-700 bg-rose-50/50" onclick="openPmegpPendingUnitsModal(${divArg}, '1st', ${regionArg})">${p1}</td>
                 <td>${a2}</td>
                 <td class="font-bold text-emerald-700 bg-emerald-50/50">${i2}</td>
-                <td class="clickable-cell font-bold text-rose-700 bg-rose-50/50" onclick="openPmegpPendingUnitsModal('${item.division}', '2nd')">${p2}</td>
+                <td class="clickable-cell font-bold text-rose-700 bg-rose-50/50" onclick="openPmegpPendingUnitsModal(${divArg}, '2nd', ${regionArg})">${p2}</td>
                 <td>${a3}</td>
                 <td class="font-bold text-emerald-700 bg-emerald-50/50">${i3}</td>
-                <td class="clickable-cell font-bold text-rose-700 bg-rose-50/50" onclick="openPmegpPendingUnitsModal('${item.division}', '3rd')">${p3}</td>
+                <td class="clickable-cell font-bold text-rose-700 bg-rose-50/50" onclick="openPmegpPendingUnitsModal(${divArg}, '3rd', ${regionArg})">${p3}</td>
                 <td>${a4}</td>
                 <td class="font-bold text-emerald-700 bg-emerald-50/50">${i4}</td>
-                <td class="clickable-cell font-bold text-rose-700 bg-rose-50/50" onclick="openPmegpPendingUnitsModal('${item.division}', '4th')">${p4}</td>
-                <td class="font-extrabold bg-amber-50 clickable-cell" onclick="openPmegpDivisionCompleteModal('${item.division}')">${totA}</td>
-                <td class="font-extrabold text-emerald-800 bg-emerald-100 clickable-cell" onclick="openPmegpDivisionCompleteModal('${item.division}')">${totI}</td>
-                <td class="clickable-cell font-extrabold text-amber-900 bg-amber-100" onclick="openPmegpPendingUnitsModal('${item.division}', '123')">${p123}</td>
-                <td class="clickable-cell font-extrabold text-rose-900 bg-rose-100" onclick="openPmegpPendingUnitsModal('${item.division}', '4th')">${p4th}</td>
-                <td class="clickable-cell font-black text-[#9c0006] bg-[#f8cbad]" onclick="openPmegpPendingUnitsModal('${item.division}', 'ALL')">${totPend}</td>
+                <td class="clickable-cell font-bold text-rose-700 bg-rose-50/50" onclick="openPmegpPendingUnitsModal(${divArg}, '4th', ${regionArg})">${p4}</td>
+                <td class="font-extrabold bg-amber-50 clickable-cell" onclick="openPmegpDivisionCompleteModal(${divArg}, ${regionArg})">${totA}</td>
+                <td class="font-extrabold text-emerald-800 bg-emerald-100 clickable-cell" onclick="openPmegpDivisionCompleteModal(${divArg}, ${regionArg})">${totI}</td>
+                <td class="clickable-cell font-extrabold text-amber-900 bg-amber-100" onclick="openPmegpPendingUnitsModal(${divArg}, '123', ${regionArg})">${p123}</td>
+                <td class="clickable-cell font-extrabold text-rose-900 bg-rose-100" onclick="openPmegpPendingUnitsModal(${divArg}, '4th', ${regionArg})">${p4th}</td>
+                <td class="clickable-cell font-black text-[#9c0006] bg-[#f8cbad]" onclick="openPmegpPendingUnitsModal(${divArg}, 'ALL', ${regionArg})">${totPend}</td>
                 <td class="font-bold text-emerald-800 bg-emerald-50">${pctO}</td>
                 <td class="font-bold text-indigo-800 bg-indigo-50">${pct4}</td>
             `;
@@ -2728,121 +2748,46 @@ function renderPmegpViews(){
     renderPmg2Report();
 }
 
-function openPmegpDivisionCompleteModal(division){
-    const inspectedMap={};
-    pmegpUploadedRaw.forEach(t=>{
-        inspectedMap[t.unitId.toUpperCase()]=t;
-        inspectedMap[cleanUnitId(t.unitId)]=t;
-    });
-
-    const allUnitsList=[];
-
-    Object.values(pmegpMasterMap).forEach(unit=>{
-        if("ALL"!==division && unit.division!==division) return;
-        if(pmegpSkipDiv(unit.division)) return;
-        const insp = inspectedMap[unit.appId.toUpperCase()] || inspectedMap[cleanUnitId(unit.appId)];
-        allUnitsList.push({
-            appId: unit.appId,
-            division: unit.division,
-            region: unit.region,
-            phase: unit.phase,
-            inspBy: insp ? insp.inspBy : "-",
-            date: insp ? (insp.date||"-") : "-",
-            status: insp ? (insp.status||"Inspected") : "Pending"
-        });
-    });
-
-    pmegpUploadedRaw.forEach(rawItem=>{
-        let master=pmegpMasterMap[rawItem.unitId.toUpperCase()] || pmegpMasterNormalizedMap[cleanUnitId(rawItem.unitId)];
-        if(!master && ("ALL"===division || division==="NOT IN QC LIST")){
-            allUnitsList.push({
-                appId: rawItem.unitId,
-                division: "NOT IN QC LIST",
-                region: "HQ",
-                phase: "1st",
-                inspBy: rawItem.inspBy,
-                date: rawItem.date||"-",
-                status: rawItem.status||"Inspected"
-            });
-        }
-    });
-
-    if(!allUnitsList.length) return alert(`No units found for ${division}.`);
-
-    pmegpModalExportData = allUnitsList.map((t,e)=>({"S.No":e+1,"Unit ID":t.appId,Division:t.division,Region:t.region,Phase:t.phase,"Inspected By":t.inspBy,"Inspected Date":t.date,Status:t.status}));
-    
-    document.getElementById("pmegpModalTitle").textContent=`Division Details: ${division}`;
-    document.getElementById("pmegpModalSubtitle").textContent=`Total ${allUnitsList.length} units (Inspected & Pending).`;
-    document.querySelector("#tablePmegpModalUnits tbody").innerHTML=allUnitsList.map((t,e)=>`
-        <tr class="hover:bg-slate-50 border-b border-slate-100">
-            <td>${e+1}</td>
-            <td class="font-mono font-bold text-purple-950">${t.appId}</td>
-            <td>${t.division}</td>
-            <td>${t.region}</td>
-            <td><span class="bg-purple-100 text-purple-950 px-2 py-0.5 rounded font-bold">${t.phase}</span></td>
-            <td class="text-left font-semibold ${t.status==='Pending'?'text-slate-400':'text-blue-900'}">${t.inspBy}</td>
-            <td>${t.date}</td>
-            <td><span class="${t.status==='Pending'?'bg-rose-100 text-rose-800':'bg-emerald-100 text-emerald-800'} px-2 py-0.5 rounded font-bold">${t.status}</span></td>
-        </tr>
-    `).join("");
-    
-    openModal("pmegpDrilldownModal");
-    logGeneratedReport(`PMEGP Division Details Modal (${division})`,()=>exportPmegpModalToExcel());
+function openPmegpDivisionCompleteModal(division, region="ALL"){
+    const units=getPmegpFilteredDivisions(division,region).flatMap(item=>
+        PMEGP_PHASES.flatMap(phase=>[...item.phases[phase].units,...item.phases[phase].pendingUnits])
+    );
+    if(!units.length)return alert("No units found for the selected filters.");
+    const label=division==="ALL"?"All Selected Divisions":division;
+    showPmegpUnitsModal(units,`Division Details: ${label}`,
+        `${units.length} units (Inspected & Pending) | ${pmegpFilterLabel()}`);
 }
 
-function openPmegpPendingUnitsModal(division, phaseKey){
-    const inspectedMap={};
-    pmegpUploadedRaw.forEach(t=>{
-        inspectedMap[t.unitId.toUpperCase()]=t;
-        inspectedMap[cleanUnitId(t.unitId)]=t;
+function openPmegpPendingUnitsModal(division, phaseKey, region="ALL"){
+    const units=getPmegpPendingUnits(division,phaseKey,region);
+    if(!units.length)return alert("No pending units found for the selected filters and phases.");
+    const phaseLabel=phaseKey==="123"?"1st + 2nd + 3rd Phase":phaseKey==="ALL"?"All Phases":phaseKey+" Phase";
+    const divisionLabel=division==="ALL"?"All Selected Divisions":division;
+    showPmegpUnitsModal(units,`Pending Units: ${divisionLabel} (${phaseLabel})`,
+        `${units.length} pending units | ${pmegpFilterLabel()}`);
+}
+
+function openPmegpPhaseWiseInspections(){
+    const allowed=new Set(getPmegpFilteredDivisions().map(item=>JSON.stringify([item.region,item.division])));
+    const units=[];
+    pmegpUploadedRaw.forEach(row=>{
+        const master=pmegpMasterMap[row.unitId.toUpperCase()]||pmegpMasterNormalizedMap[cleanUnitId(row.unitId)];
+        const division=master?.division||"NOT IN QC LIST";
+        const region=master?.region||"HQ";
+        if(!allowed.has(JSON.stringify([region,division])))return;
+        units.push({appId:master?.appId||row.unitId,phase:master?.phase||"Unmapped",division,region,
+            district:master?.district||row.district,inspBy:row.inspBy,date:row.date,status:row.status});
     });
-
-    const pendingList=[];
-
-    Object.values(pmegpMasterMap).forEach(unit=>{
-        if("ALL"!==division && unit.division!==division) return;
-        if(pmegpSkipDiv(unit.division)) return;
-        if(phaseKey==="123" && !(unit.phase==="1st"||unit.phase==="2nd"||unit.phase==="3rd")) return;
-        if(phaseKey!=="123" && phaseKey!=="ALL" && unit.phase!==phaseKey) return;
-        
-        if(!inspectedMap[unit.appId.toUpperCase()] && !inspectedMap[cleanUnitId(unit.appId)]){
-            pendingList.push({
-                appId: unit.appId,
-                division: unit.division,
-                region: unit.region,
-                phase: unit.phase,
-                inspBy: "-",
-                date: "-",
-                status: "Pending"
-            });
-        }
-    });
-
-    if(!pendingList.length) return alert(`No pending units found for ${division} under ${phaseKey} category.`);
-    
-    pmegpModalExportData = pendingList.map((t,e)=>({"S.No":e+1,"Unit ID":t.appId,Division:t.division,Region:t.region,Phase:t.phase,"Inspected By":t.inspBy,"Inspected Date":t.date,Status:t.status}));
-    
-    const labelTitle = phaseKey==="123"?"1st+2nd+3rd Phase":phaseKey==="ALL"?"All Phases Total":phaseKey+" Phase";
-    document.getElementById("pmegpModalTitle").textContent=`Pending Units: ${division} (${labelTitle})`;
-    document.getElementById("pmegpModalSubtitle").textContent=`Total ${pendingList.length} units pending for physical verification.`;
-    document.querySelector("#tablePmegpModalUnits tbody").innerHTML=pendingList.map((t,e)=>`
-        <tr class="hover:bg-slate-50 border-b border-slate-100">
-            <td>${e+1}</td>
-            <td class="font-mono font-bold text-purple-950">${t.appId}</td>
-            <td>${t.division}</td>
-            <td>${t.region}</td>
-            <td><span class="bg-purple-100 text-purple-950 px-2 py-0.5 rounded font-bold">${t.phase}</span></td>
-            <td class="text-left font-semibold text-slate-500">${t.inspBy}</td>
-            <td>${t.date}</td>
-            <td><span class="bg-rose-100 text-rose-800 px-2 py-0.5 rounded font-bold">${t.status}</span></td>
-        </tr>
-    `).join("");
-    
-    openModal("pmegpDrilldownModal");
-    logGeneratedReport(`PMEGP Pending Units Modal (${division} - ${phaseKey})`,()=>exportPmegpModalToExcel());
+    units.sort((a,b)=>a.phase.localeCompare(b.phase)||a.division.localeCompare(b.division)||
+        String(a.district||"").localeCompare(b.district||"")||
+        String(a.inspBy||"").localeCompare(b.inspBy||"")||a.appId.localeCompare(b.appId));
+    if(!units.length)return alert("No inspected units found for the selected filters. Upload the inspection file if needed.");
+    showPmegpUnitsModal(units,"Phase-wise Inspected Units",`${units.length} inspected units | ${pmegpFilterLabel()}`);
 }
 
 function openPmegpInspectorPhaseUnitsModal(division, inspectorName, phaseFilter){
+    const selectedRegion=document.getElementById("pmegpFilterRegion").value;
+    const selectedDivision=document.getElementById("pmegpFilterDivision").value;
     const unitsList=[];
     pmegpUploadedRaw.forEach(rawItem=>{
         let master=pmegpMasterMap[rawItem.unitId.toUpperCase()] || pmegpMasterNormalizedMap[cleanUnitId(rawItem.unitId)];
@@ -2854,7 +2799,8 @@ function openPmegpInspectorPhaseUnitsModal(division, inspectorName, phaseFilter)
             divName="NOT IN QC LIST";
             regName="HQ";
         }
-        if(pmegpSkipDiv(divName)) return;
+        if(pmegpSkipDiv(divName) || (selectedRegion!=="All" && regName!==selectedRegion) ||
+            (selectedDivision!=="All" && divName!==selectedDivision))return;
 
         if(("ALL"===division || divName===division) && ("ALL"===inspectorName || rawItem.inspBy===inspectorName)){
             if(phaseFilter==="123" && !(phase==="1st"||phase==="2nd"||phase==="3rd")) return;
@@ -2865,6 +2811,7 @@ function openPmegpInspectorPhaseUnitsModal(division, inspectorName, phaseFilter)
                 division: divName,
                 region: regName,
                 phase: phase,
+                district: master?.district||rawItem.district,
                 inspBy: rawItem.inspBy,
                 date: rawItem.date,
                 status: rawItem.status
@@ -2874,32 +2821,66 @@ function openPmegpInspectorPhaseUnitsModal(division, inspectorName, phaseFilter)
 
     if(!unitsList.length) return alert(`No inspected units found for ${inspectorName} under selected phase.`);
     
-    pmegpModalExportData = unitsList.map((t,e)=>({"S.No":e+1,"Unit ID":t.appId,Division:t.division,Region:t.region,Phase:t.phase,"Inspected By":t.inspBy,"Inspected Date":t.date,Status:t.status}));
-    
-    document.getElementById("pmegpModalTitle").textContent=`Inspected Units by: ${inspectorName}`;
-    document.getElementById("pmegpModalSubtitle").textContent=`Division: ${division} | Phase: ${phaseFilter} | Total ${unitsList.length} units inspected.`;
-    document.querySelector("#tablePmegpModalUnits tbody").innerHTML=unitsList.map((t,e)=>`
-        <tr class="hover:bg-slate-50 border-b border-slate-100">
-            <td>${e+1}</td>
-            <td class="font-mono font-bold text-purple-950">${t.appId}</td>
-            <td>${t.division}</td>
-            <td>${t.region}</td>
-            <td><span class="bg-purple-100 text-purple-950 px-2 py-0.5 rounded font-bold">${t.phase}</span></td>
-            <td class="text-left font-semibold text-blue-900">${t.inspBy}</td>
-            <td>${t.date||"-"}</td>
-            <td><span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-bold">${t.status}</span></td>
-        </tr>
-    `).join("");
-    
-    openModal("pmegpDrilldownModal");
-    logGeneratedReport(`PMEGP Inspector Units (${inspectorName} - ${division})`,()=>exportPmegpModalToExcel());
+    showPmegpUnitsModal(unitsList,`Inspected Units by: ${inspectorName}`,
+        `Division: ${division} | Phase: ${phaseFilter} | Total ${unitsList.length} units inspected.`);
 }
 
-function exportPmegpModalToExcel(){
-    if(!pmegpModalExportData||!pmegpModalExportData.length)return alert("No unit records available to export.");
-    const t=XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(t,XLSX.utils.json_to_sheet(pmegpModalExportData),"PMEGP_Units");
-    XLSX.writeFile(t,"PMEGP_Units_List.xlsx");
+function showPmegpUnitsModal(units,title,subtitle){
+    const rows=units.map((unit,index)=>({
+        "S.No":index+1,
+        "Unit ID":unit.appId,
+        Phase:unit.phase,
+        Division:unit.division,
+        District:unit.district||"-",
+        Region:unit.region,
+        "Inspected By":unit.inspBy||"-",
+        "Inspected Date":unit.date||"-",
+        Status:unit.status||"Inspected"
+    }));
+    pmegpModalExportData=rows;
+    document.getElementById("pmegpModalTitle").textContent=title;
+    document.getElementById("pmegpModalSubtitle").textContent=subtitle;
+    document.querySelector("#tablePmegpModalUnits thead").innerHTML=
+        "<tr>"+Object.keys(rows[0]).map(column=>`<th>${column}</th>`).join("")+"</tr>";
+    document.querySelector("#tablePmegpModalUnits tbody").innerHTML=rows.map(row=>
+        '<tr class="hover:bg-slate-50 border-b border-slate-100">'+Object.values(row).map((value,index)=>
+            `<td${index===1?' class="font-mono font-bold text-purple-950"':index===6?' class="text-left font-semibold"':""}>${pmgEscape(value)}</td>`
+        ).join("")+"</tr>"
+    ).join("");
+    openModal("pmegpDrilldownModal");
+    logGeneratedReport(`PMEGP ${title}`,()=>exportPmegpModalToExcel(rows,title));
+}
+
+function pmegpUnitsFilename(title){
+    return "PMEGP_"+title.replace(/[^a-z0-9]+/gi,"_").replace(/_$/,"");
+}
+function exportPmegpModalToExcel(rows=pmegpModalExportData,title=document.getElementById("pmegpModalTitle").textContent){
+    if(!rows?.length)return alert("No unit records available to export.");
+    const wb=XLSX.utils.book_new();
+    const sheet=XLSX.utils.json_to_sheet(rows);
+    sheet["!cols"]=[7,27,10,20,21,14,28,17,15].map(wch=>({wch}));
+    sheet["!autofilter"]={ref:sheet["!ref"]};
+    XLSX.utils.book_append_sheet(wb,sheet,"PMEGP Units");
+    XLSX.writeFile(wb,pmegpUnitsFilename(title)+".xlsx");
+}
+function exportPmegpModalToPDF(){
+    const rows=pmegpModalExportData;
+    if(!rows?.length)return alert("No unit records available to export.");
+    const title=document.getElementById("pmegpModalTitle").textContent;
+    const subtitle=document.getElementById("pmegpModalSubtitle").textContent;
+    const {jsPDF}=window.jspdf;
+    const doc=new jsPDF("l","mm","a4");
+    doc.autoTable({
+        head:[Object.keys(rows[0])],body:rows.map(row=>Object.values(row)),
+        startY:27,margin:{top:27,right:9,bottom:10,left:9},theme:"grid",rowPageBreak:"avoid",
+        headStyles:{fillColor:[49,16,63]},styles:{fontSize:8,cellPadding:1.4,overflow:"linebreak"},
+        didDrawPage:({pageNumber})=>{
+            doc.setTextColor(49,16,63).setFontSize(14).text(title,9,11);
+            doc.setFontSize(9).text(subtitle,9,18);
+            doc.text(String(pageNumber),288,203,{align:"right"});
+        }
+    });
+    doc.save(pmegpUnitsFilename(title)+".pdf");
 }
 
 
@@ -3134,11 +3115,7 @@ function openPmgUnitsModal(i,k){
     const e=pmgCache.enums[i],list=k==="ach"?pmgAchUnits(e):e[k];
     if(!list.length)return;
     const lbl=k==="ach"?"Achieved":k==="oth"?"Inspections after 30.10.2026 other than 4th phase":k==="n2"?"Achieved 06.11.2026 to till date":k==="oth2"?"Inspections from 06.11.2026 other than 4th phase":PMG_RANGES[k][2];
-    pmegpModalExportData=list.map((t,x)=>({"S.No":x+1,"Unit ID":t.appId,Division:t.division,Region:t.region,Phase:t.phase,"Inspected By":t.inspBy,"Inspected Date":t.date,Status:t.status}));
-    document.getElementById("pmegpModalTitle").textContent=`${e.name} (${e.div}) - ${lbl}`;
-    document.getElementById("pmegpModalSubtitle").textContent=`Total ${list.length} units.`;
-    document.querySelector("#tablePmegpModalUnits tbody").innerHTML=list.map((t,x)=>`<tr class="hover:bg-slate-50 border-b border-slate-100"><td>${x+1}</td><td class="font-mono font-bold text-purple-950">${t.appId}</td><td>${t.division}</td><td>${t.region}</td><td>${t.phase}</td><td class="text-left font-semibold text-blue-900">${t.inspBy}</td><td>${t.date}</td><td>${t.status}</td></tr>`).join("");
-    openModal("pmegpDrilldownModal");
+    showPmegpUnitsModal(list,`${e.name} (${e.div}) - ${lbl}`,`Total ${list.length} units.`);
 }
 function getPmgExcelRows(){
     const d=pmgCache||computePmgData();const rows=[];
@@ -3335,7 +3312,54 @@ function pmg3Pdf(tid,subtitle,fname){
             if(cl.contains("pmg3-totpend")){h.cell.styles.fillColor=[248,199,125];h.cell.styles.textColor=[192,0,0];h.cell.styles.fontStyle="bold";h.cell.styles.fontSize=9.5}
         },
         didDrawPage:head});
+    if(tid==="tablePmgReport3")appendPmg3DivisionSummaries(d);
     d.save(fname);
+}
+function appendPmg3DivisionSummaries(doc){
+    // PMG Report 3 covers Indore. Use the unit-level phase totals from the division dashboard.
+    const divisions=getPmegpFilteredDivisions("ALL","INDORE").sort((a,b)=>a.division.localeCompare(b.division));
+    const fourthRows=[],pendingRows=[];
+    let allotted=0,achieved=0,pending123=0,pending4=0;
+    const percent=(a,t)=>t>0?(100*a/t).toFixed(1)+"%":"0.0%";
+    divisions.forEach(item=>{
+        const fourth=item.phases["4th"];
+        fourthRows.push([item.division,fourth.alloted,fourth.inspected,fourth.pending,percent(fourth.inspected,fourth.alloted)]);
+        pendingRows.push([item.division,item.pending123,item.pending4th,item.totalPending]);
+        allotted+=fourth.alloted;
+        achieved+=fourth.inspected;
+        pending123+=item.pending123;
+        pending4+=item.pending4th;
+    });
+    const totals4=["Grand Total",allotted,achieved,pending4,percent(achieved,allotted)];
+    const totalsPending=["Grand Total",pending123,pending4,pending123+pending4];
+    const draw=(title,columns,rows,totals,y)=>{
+        doc.autoTable({
+            head:[columns],body:rows.length?rows:[[{content:"No matching division data",colSpan:columns.length}]],
+            foot:rows.length?[totals]:[],showFoot:"lastPage",startY:y,margin:{top:31,left:10,right:10,bottom:12},
+            theme:"grid",rowPageBreak:"avoid",
+            styles:{fontSize:8.5,cellPadding:1.25,halign:"center"},
+            headStyles:{fillColor:[31,56,100],textColor:255},
+            footStyles:{fillColor:[220,230,241],textColor:0,fontStyle:"bold"},
+            columnStyles:{0:{halign:"left"}},
+            didDrawPage:({pageNumber})=>{
+                const headingY=pageNumber===1?y:31;
+                doc.setTextColor(31,56,100).setFont("helvetica","bold").setFontSize(11).text(title,10,headingY-4);
+            }
+        });
+    };
+    doc.addPage();
+    doc.setTextColor(0).setFont("helvetica","bold").setFontSize(13)
+        .text("PMEGP REPORT 3 - INDORE REGION DIVISION SUMMARIES",105,14,{align:"center"});
+    const scope=pmegpFilterLabel().replace(/^All Regions \| /,"");
+    doc.setFont("helvetica","normal").setFontSize(9).text(scope,105,20,{align:"center"});
+    doc.text("Source: PMEGP master allocations and uploaded inspection records",105,25,{align:"center"});
+    draw("4th Phase Achievement",["Division","4th Phase Target Allotted","Achieved","Pending","% Achievement"],fourthRows,totals4,37);
+    let nextY=doc.lastAutoTable.finalY+12;
+    if(nextY+24>doc.internal.pageSize.getHeight()-12){
+        doc.addPage();
+        nextY=31;
+    }
+    draw("Division-wise Pendency",["Division","Pending (Phases 1 + 2 + 3)","Pending (4th Phase)","Total Pending"],pendingRows,totalsPending,nextY);
 }
 function exportPmg3PDF(){pmg3Pdf("tablePmgReport3","PMEGP ENUMERATOR WISE REPORT (4TH PHASE + OTHER PHASES FROM 20.11.2026)","PMEGP_Report_3.pdf")}
 function exportPmgBottom15PDF(){
@@ -3345,35 +3369,27 @@ function exportPmgBottom15PDF(){
 }
 renderPmg2Report();pmg2LoadBank();
 
-// Entire PMEGP master-list pendency export, identical 11-column order to Ind - MPM.csv.
-// Pending = unit ID not present in the inspection-upload dataset, consistently with the dashboard's unit-level pending drilldown.
+// Keep the source CSV columns in the toolbar export, using the same units as the pending drilldown.
 function exportPmegpAllPendingUnitsExcel(){
     if(typeof XLSX==="undefined")return alert("Excel library is not loaded. Please check the internet connection and reload.");
-    const master=Object.values(pmegpMasterMap||{});
-    if(!master.length)return alert("PMEGP Master List is not loaded yet. Please refresh and wait for Master Loaded status.");
-    if(!pmegpUploadedRaw||!pmegpUploadedRaw.length)return alert("Please upload the latest PMEGP inspection Excel/CSV first, so already-inspected units are excluded correctly.");
-    const inspected=new Set();
-    pmegpUploadedRaw.forEach(row=>{
-        const id=String(row.unitId||"").trim();
-        if(id){inspected.add(id.toUpperCase());inspected.add(cleanUnitId(id));}
-    });
+    if(!Object.keys(pmegpMasterMap).length)return alert("PMEGP Master List is not loaded yet. Please refresh and wait for Master Loaded status.");
+    if(!pmegpUploadedRaw.length)return alert("Please upload the latest PMEGP inspection Excel/CSV first, so already-inspected units are excluded correctly.");
+    const units=getPmegpPendingUnits();
+    if(!units.length)return alert("No pending units found for the selected filters.");
     const headings=["Sl NO","SLO","Unit Id","Diversion","Phase","UNIT_LOC","UNIT_DISTRICT","Division","Region","FIN_YR","Inspection Date"];
-    const rows=[headings];
-    let seq=0;
-    master.forEach(unit=>{
-        const id=String(unit.appId||"").trim();
-        if(!id||inspected.has(id.toUpperCase())||inspected.has(cleanUnitId(id)))return;
-        seq++;
-        rows.push([seq,unit.slo||"",id,unit.diversion||"",unit.sourcePhase||unit.phase||"",unit.unitLoc||"",unit.district||"",unit.sourceDivision||unit.division||"",unit.sourceRegion||unit.region||"",unit.finYear||"",""]);
-    });
+    const rows=[headings,...units.map((unit,index)=>[
+        index+1,unit.slo||"",unit.appId,unit.diversion||"",unit.sourcePhase||unit.phase,
+        unit.unitLoc||"",unit.district||"",unit.sourceDivision||unit.division,
+        unit.sourceRegion||unit.region,unit.finYear||"",""
+    ])];
     const wb=XLSX.utils.book_new();
     const ws=XLSX.utils.aoa_to_sheet(rows);
     ws["!cols"]=[{wch:9},{wch:11},{wch:31},{wch:18},{wch:12},{wch:18},{wch:22},{wch:22},{wch:17},{wch:14},{wch:19}];
     ws["!autofilter"]={ref:"A1:K"+rows.length};
     // IDs remain text and blank date cells remain blank, matching source CSV structure.
     XLSX.utils.book_append_sheet(wb,ws,"Pending PMEGP Units");
-    XLSX.writeFile(wb,"Pendency_of_All_PMEGP_Units.xlsx");
-    if(typeof logGeneratedReport==="function")logGeneratedReport(`Pendency of All PMEGP Units Excel (${seq} pending)`,()=>exportPmegpAllPendingUnitsExcel());
+    XLSX.writeFile(wb,"PMEGP_Filtered_Pendency.xlsx");
+    logGeneratedReport(`PMEGP Filtered Pendency Excel (${units.length} pending)`,()=>exportPmegpAllPendingUnitsExcel());
 }
 
 function exportPmegpExcel(){
