@@ -2307,12 +2307,12 @@ function getPmegpPendingUnits(division="ALL", phaseKey="ALL", region="ALL"){
         phases.flatMap(phase=>item.phases[phase].pendingUnits)
     );
 }
-function pmegpFilterLabel(){
+function pmegpFilterLabel(divisionOverride="ALL",regionOverride="ALL"){
     const region=document.getElementById("pmegpFilterRegion").value;
     const division=document.getElementById("pmegpFilterDivision").value;
     return [
-        region==="All"?"All Regions":region,
-        division==="All"?"All Divisions":division,
+        regionOverride!=="ALL"?regionOverride:region==="All"?"All Regions":region,
+        divisionOverride!=="ALL"?divisionOverride:division==="All"?"All Divisions":division,
         pmegpWithoutSehore()?"Without Sehore":"With Sehore"
     ].join(" | ");
 }
@@ -2763,8 +2763,14 @@ function openPmegpPendingUnitsModal(division, phaseKey, region="ALL"){
     if(!units.length)return alert("No pending units found for the selected filters and phases.");
     const phaseLabel=phaseKey==="123"?"1st + 2nd + 3rd Phase":phaseKey==="ALL"?"All Phases":phaseKey+" Phase";
     const divisionLabel=division==="ALL"?"All Selected Divisions":division;
+    const summary=getPmegpDivisionSummaries(getPmegpFilteredDivisions(division,region));
+    const scope=pmegpFilterLabel(division,region);
     showPmegpUnitsModal(units,`Pending Units: ${divisionLabel} (${phaseLabel})`,
-        `${units.length} pending units | ${pmegpFilterLabel()}`,{pending:true});
+        `${units.length} pending units | ${scope}`,{pendingSummary:{
+            tables:summary,
+            scope,
+            note:phaseKey==="ALL"?"":`Summary covers all phases. Unit list: ${phaseLabel}.`
+        }});
 }
 
 function openPmegpPhaseWiseInspections(){
@@ -2825,9 +2831,9 @@ function openPmegpInspectorPhaseUnitsModal(division, inspectorName, phaseFilter)
         `Division: ${division} | Phase: ${phaseFilter} | Total ${unitsList.length} units inspected.`);
 }
 
-let pmegpModalIsPending=false;
-function showPmegpUnitsModal(units,title,subtitle,{pending=false}={}){
-    pmegpModalIsPending=pending;
+let pmegpModalPendingSummary=null;
+function showPmegpUnitsModal(units,title,subtitle,{pendingSummary=null}={}){
+    pmegpModalPendingSummary=pendingSummary;
     const rows=units.map((unit,index)=>({
         "S.No":index+1,
         "Unit ID":unit.appId,
@@ -2850,19 +2856,20 @@ function showPmegpUnitsModal(units,title,subtitle,{pending=false}={}){
         ).join("")+"</tr>"
     ).join("");
     openModal("pmegpDrilldownModal");
-    logGeneratedReport(`PMEGP ${title}`,()=>exportPmegpModalToExcel(rows,title));
+    logGeneratedReport(`PMEGP ${title}`,()=>exportPmegpModalToExcel(rows,title,pendingSummary));
 }
 
 function pmegpUnitsFilename(title){
     return "PMEGP_"+title.replace(/[^a-z0-9]+/gi,"_").replace(/_$/,"");
 }
-function exportPmegpModalToExcel(rows=pmegpModalExportData,title=document.getElementById("pmegpModalTitle").textContent){
+function exportPmegpModalToExcel(rows=pmegpModalExportData,title=document.getElementById("pmegpModalTitle").textContent,pendingSummary=pmegpModalPendingSummary){
     if(!rows?.length)return alert("No unit records available to export.");
     const wb=XLSX.utils.book_new();
+    if(pendingSummary)appendPmegpDivisionSummarySheet(wb,pendingSummary);
     const sheet=XLSX.utils.json_to_sheet(rows);
     sheet["!cols"]=[7,27,10,20,21,14,28,17,15].map(wch=>({wch}));
     sheet["!autofilter"]={ref:sheet["!ref"]};
-    XLSX.utils.book_append_sheet(wb,sheet,"PMEGP Units");
+    XLSX.utils.book_append_sheet(wb,sheet,pendingSummary?"Pending PMEGP Units":"PMEGP Units");
     XLSX.writeFile(wb,pmegpUnitsFilename(title)+".xlsx");
 }
 const PMG_PDF_COLORS={
@@ -2871,7 +2878,7 @@ const PMG_PDF_COLORS={
     totalPendingFill:[248,199,125],grandFill:[189,215,238]
 };
 
-function exportPmegpPendingPDF(rows,title,subtitle){
+function exportPmegpPendingPDF(rows,title,subtitle,summary){
     const {jsPDF}=window.jspdf;
     const doc=new jsPDF("p","mm","a4");
     const {navy,red,pendingText,pendingFill,totalFill,totalPendingFill}=PMG_PDF_COLORS;
@@ -2884,6 +2891,9 @@ function exportPmegpPendingPDF(rows,title,subtitle){
         divisions.get(key).rows.push([row["S.No"],row["Unit ID"],row.Phase,row.District,"Pending"]);
     });
 
+    drawPmegpDivisionSummaryTables(doc,summary.tables,summary.note?44:tableTop);
+    const summaryPages=doc.getNumberOfPages();
+    doc.addPage();
     let y=tableTop;
     divisions.forEach(group=>{
         if(y+30>height-margin){
@@ -2926,10 +2936,14 @@ function exportPmegpPendingPDF(rows,title,subtitle){
         doc.setTextColor(0).setFont("helvetica","bold").setFontSize(14);
         doc.text("DEPARTMENT OF POSTS - REGIONAL OFFICE INDORE",width/2,13,{align:"center"});
         doc.setTextColor(...navy).setFontSize(11);
-        doc.text("PMEGP - DIVISION-WISE PENDING UNITS",width/2,20,{align:"center"});
+        const isSummary=page<=summaryPages;
+        doc.text(isSummary?"PMEGP - DIVISION-WISE SUMMARY":"PMEGP - DIVISION-WISE PENDING UNITS",width/2,20,{align:"center"});
         doc.setTextColor(0).setFont("helvetica","normal").setFontSize(9);
         doc.text(title,width/2,26,{align:"center"});
-        doc.setFontSize(8.5).text(subtitle,width/2,31,{align:"center"});
+        doc.setFontSize(8.5).text(isSummary?summary.scope:subtitle,width/2,31,{align:"center"});
+        if(isSummary&&summary.note){
+            doc.text(summary.note,width/2,36,{align:"center"});
+        }
         doc.setDrawColor(...totalFill).line(margin,height-11,width-margin,height-11);
         doc.text("Report Date: "+date,margin,height-6);
         doc.text(`Page ${page} of ${pages}`,width-margin,height-6,{align:"right"});
@@ -2942,7 +2956,7 @@ function exportPmegpModalToPDF(){
     if(!rows?.length)return alert("No unit records available to export.");
     const title=document.getElementById("pmegpModalTitle").textContent;
     const subtitle=document.getElementById("pmegpModalSubtitle").textContent;
-    if(pmegpModalIsPending)return exportPmegpPendingPDF(rows,title,subtitle);
+    if(pmegpModalPendingSummary)return exportPmegpPendingPDF(rows,title,subtitle,pmegpModalPendingSummary);
     const {jsPDF}=window.jspdf;
     const doc=new jsPDF("l","mm","a4");
     doc.autoTable({
@@ -3391,51 +3405,93 @@ function pmg3Pdf(tid,subtitle,fname){
     if(tid==="tablePmgReport3")appendPmg3DivisionSummaries(d);
     d.save(fname);
 }
-function appendPmg3DivisionSummaries(doc){
-    // PMG Report 3 covers Indore. Use the unit-level phase totals from the division dashboard.
-    const divisions=getPmegpFilteredDivisions("ALL","INDORE").sort((a,b)=>a.division.localeCompare(b.division));
+function getPmegpDivisionSummaries(divisions){
     const fourthRows=[],pendingRows=[];
     let allotted=0,achieved=0,pending123=0,pending4=0;
     const percent=(a,t)=>t>0?(100*a/t).toFixed(1)+"%":"0.0%";
-    divisions.forEach(item=>{
+    const divisionCounts=new Map();
+    divisions.forEach(({division})=>divisionCounts.set(division,(divisionCounts.get(division)||0)+1));
+    [...divisions].sort((a,b)=>a.division.localeCompare(b.division)||a.region.localeCompare(b.region)).forEach(item=>{
+        const name=divisionCounts.get(item.division)>1?`${item.division} (${item.region})`:item.division;
         const fourth=item.phases["4th"];
-        fourthRows.push([item.division,fourth.alloted,fourth.inspected,fourth.pending,percent(fourth.inspected,fourth.alloted)]);
-        pendingRows.push([item.division,item.pending123,item.pending4th,item.totalPending]);
+        fourthRows.push([name,fourth.alloted,fourth.inspected,fourth.pending,percent(fourth.inspected,fourth.alloted)]);
+        pendingRows.push([name,item.pending123,item.pending4th,item.totalPending]);
         allotted+=fourth.alloted;
         achieved+=fourth.inspected;
         pending123+=item.pending123;
         pending4+=item.pending4th;
     });
-    const totals4=["Grand Total",allotted,achieved,pending4,percent(achieved,allotted)];
-    const totalsPending=["Grand Total",pending123,pending4,pending123+pending4];
-    const draw=(title,columns,rows,totals,y)=>{
+    return [
+        {title:"4th Phase Achievement",columns:["Division","4th Phase Target Allotted","Achieved","Pending","% Achievement"],
+            rows:fourthRows,total:["Grand Total",allotted,achieved,pending4,percent(achieved,allotted)]},
+        {title:"Division-wise Pendency",columns:["Division","Pending (Phases 1 + 2 + 3)","Pending (4th Phase)","Total Pending"],
+            rows:pendingRows,total:["Grand Total",pending123,pending4,pending123+pending4]}
+    ];
+}
+
+function drawPmegpDivisionSummaryTables(doc,tables,startY){
+    const {navy,red,pendingText,pendingFill,totalFill,totalPendingFill}=PMG_PDF_COLORS;
+    const pageHeight=doc.internal.pageSize.getHeight();
+    const bottom=14;
+    const compact=tables[0].rows.length>19;
+    let y=startY;
+    tables.forEach(({title,columns,rows,total})=>{
+        if(y+24>pageHeight-bottom){
+            doc.addPage();
+            y=startY;
+        }
+        const pendingColumn=3;
         doc.autoTable({
-            head:[columns],body:rows.length?rows:[[{content:"No matching division data",colSpan:columns.length}]],
-            foot:rows.length?[totals]:[],showFoot:"lastPage",startY:y,margin:{top:31,left:10,right:10,bottom:12},
+            head:[
+                [{content:title,colSpan:columns.length,styles:{fillColor:totalFill,textColor:navy,halign:"left",fontSize:10}}],
+                columns
+            ],
+            body:rows.length?rows:[[{content:"No matching division data",colSpan:columns.length}]],
+            foot:rows.length?[total]:[],showFoot:"lastPage",startY:y,
+            margin:{top:startY,bottom,left:10,right:10},
             theme:"grid",rowPageBreak:"avoid",
-            styles:{fontSize:8.5,cellPadding:1.25,halign:"center"},
-            headStyles:{fillColor:[31,56,100],textColor:255},
-            footStyles:{fillColor:[220,230,241],textColor:0,fontStyle:"bold"},
+            styles:{fontSize:compact?7:8.5,cellPadding:compact?0.7:1.25,halign:"center"},
+            headStyles:{fillColor:navy,textColor:255,fontStyle:"bold"},
+            footStyles:{fillColor:totalFill,textColor:0,fontStyle:"bold"},
             columnStyles:{0:{halign:"left"}},
-            didDrawPage:({pageNumber})=>{
-                const headingY=pageNumber===1?y:31;
-                doc.setTextColor(31,56,100).setFont("helvetica","bold").setFontSize(11).text(title,10,headingY-4);
+            didParseCell:({section,column,cell})=>{
+                if(column.index!==pendingColumn)return;
+                cell.styles.fillColor=section==="head"?red:section==="foot"?totalPendingFill:pendingFill;
+                if(section!=="head")cell.styles.textColor=pendingText;
+                cell.styles.fontStyle="bold";
             }
         });
-    };
+        y=doc.lastAutoTable.finalY+7;
+    });
+}
+
+function appendPmegpDivisionSummarySheet(wb,{tables,scope,note}){
+    const rows=[["PMEGP Division-wise Summary"],[scope]];
+    if(note)rows.push([note]);
+    rows.push([]);
+    tables.forEach(({title,columns,rows:divisionRows,total},index)=>{
+        if(index)rows.push([]);
+        rows.push([title],columns,...divisionRows,total);
+    });
+    const sheet=XLSX.utils.aoa_to_sheet(rows);
+    sheet["!cols"]=[27,31,24,19,19].map(wch=>({wch}));
+    XLSX.utils.book_append_sheet(wb,sheet,"Division Summary");
+}
+
+function appendPmg3DivisionSummaries(doc){
+    const tables=getPmegpDivisionSummaries(getPmegpFilteredDivisions("ALL","INDORE"));
+    const firstPage=doc.getNumberOfPages()+1;
     doc.addPage();
-    doc.setTextColor(0).setFont("helvetica","bold").setFontSize(13)
-        .text("PMEGP REPORT 3 - INDORE REGION DIVISION SUMMARIES",105,14,{align:"center"});
+    drawPmegpDivisionSummaryTables(doc,tables,37);
     const scope=pmegpFilterLabel().replace(/^All Regions \| /,"");
-    doc.setFont("helvetica","normal").setFontSize(9).text(scope,105,20,{align:"center"});
-    doc.text("Source: PMEGP master allocations and uploaded inspection records",105,25,{align:"center"});
-    draw("4th Phase Achievement",["Division","4th Phase Target Allotted","Achieved","Pending","% Achievement"],fourthRows,totals4,37);
-    let nextY=doc.lastAutoTable.finalY+12;
-    if(nextY+24>doc.internal.pageSize.getHeight()-12){
-        doc.addPage();
-        nextY=31;
+    const pageWidth=doc.internal.pageSize.getWidth();
+    for(let page=firstPage;page<=doc.getNumberOfPages();page++){
+        doc.setPage(page);
+        doc.setTextColor(0).setFont("helvetica","bold").setFontSize(13)
+            .text("PMEGP REPORT 3 - INDORE REGION DIVISION SUMMARIES",pageWidth/2,14,{align:"center"});
+        doc.setFont("helvetica","normal").setFontSize(9).text(scope,pageWidth/2,20,{align:"center"});
+        doc.text("Source: PMEGP master allocations and uploaded inspection records",pageWidth/2,25,{align:"center"});
     }
-    draw("Division-wise Pendency",["Division","Pending (Phases 1 + 2 + 3)","Pending (4th Phase)","Total Pending"],pendingRows,totalsPending,nextY);
 }
 function exportPmg3PDF(){pmg3Pdf("tablePmgReport3","PMEGP ENUMERATOR WISE REPORT (4TH PHASE + OTHER PHASES FROM 20.11.2026)","PMEGP_Report_3.pdf")}
 function exportPmgBottom15PDF(){
@@ -3459,6 +3515,10 @@ function exportPmegpAllPendingUnitsExcel(){
         unit.sourceRegion||unit.region,unit.finYear||"",""
     ])];
     const wb=XLSX.utils.book_new();
+    appendPmegpDivisionSummarySheet(wb,{
+        tables:getPmegpDivisionSummaries(getPmegpFilteredDivisions()),
+        scope:pmegpFilterLabel()
+    });
     const ws=XLSX.utils.aoa_to_sheet(rows);
     ws["!cols"]=[{wch:9},{wch:11},{wch:31},{wch:18},{wch:12},{wch:18},{wch:22},{wch:22},{wch:17},{wch:14},{wch:19}];
     ws["!autofilter"]={ref:"A1:K"+rows.length};
