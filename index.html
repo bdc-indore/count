@@ -3256,22 +3256,66 @@ let pmg2Text="";
 let pmg3SheetAdjustments=new Map(),pmg3ErrorColumnsAvailable=false;
 function pmg3Format2(){return document.getElementById("pmg3Format").value==="2"}
 function pmg3AdjustmentKey(division,name){return pmgSheetDiv(division)+"|"+pmgKey(name)}
-function pmg3Errors(){return {other:0,fourth:0,reasons:new Set()}}
+function pmg3Errors(){return {other:0,fourth:0,reasons:new Map()}}
 function pmg3AddErrors(total,entry){
     if(!entry)return;
     total.other+=entry.other;
     total.fourth+=entry.fourth;
-    entry.reasons.forEach(reason=>total.reasons.add(reason));
+    entry.reasons.forEach((count,reason)=>total.reasons.set(reason,(total.reasons.get(reason)||0)+count));
 }
 function pmg3ErrorCount(entry){return entry?entry.other+entry.fourth:0}
 function pmg3Marked(value,hasIssue){
     return hasIssue?value+"*":value;
 }
 function pmg3Units(count){return count+(count===1?" unit":" units")}
+function pmg3ReadReasons(description,affected){
+    const reasons=new Map();
+    const parts=description.split(/[,;\n]\s*(?=\d+\s+\S)/);
+    const counted=parts.map(part=>part.trim().match(/^(\d+)\s+(.+)$/s));
+    if(counted.every(Boolean)){
+        const specified=counted.reduce((total,part)=>total+Number(part[1]),0);
+        if(specified>0&&specified<=affected){
+            counted.forEach(([,number,reason])=>{
+                const count=Number(number),key=reason.trim();
+                if(count)reasons.set(key,(reasons.get(key)||0)+count);
+            });
+            if(specified<affected)reasons.set("",affected-specified);
+            return reasons;
+        }
+    }
+    return new Map([[description,affected]]);
+}
+function pmg3ReasonClause(reason,count){
+    const units=pmg3Units(count),one=count===1;
+    const text=reason.toLowerCase().replace(/\s+/g," ").replace(/[.]+$/,"");
+    if(/^(?:units? (?:are |is )?)?not showing in (?:the )?(?:enumerator(?:'s)? )?id$/.test(text)){
+        return `${units} ${one?"is":"are"} not showing in the enumerator's ID`;
+    }
+    if(text==="details not available at bank"||text==="bank details not available"){
+        return `details are unavailable at the bank for ${units}`;
+    }
+    if(text==="no loan provided by bank"){
+        return `the bank has not provided a loan for ${units}`;
+    }
+    if(text==="technical error"){
+        return `a technical error affects ${units}`;
+    }
+    if(text==="application id mismatch"){
+        return `there is an application ID mismatch for ${units}`;
+    }
+    if(!text)return `the reason is unspecified for ${units}`;
+    return `${units} ${one?"has":"have"} the reported issue "${reason.replace(/[.]+$/,"")}"`;
+}
+function pmg3EnumeratorRemark(original,adjusted,errors){
+    const clauses=[...errors.reasons].map(([reason,count])=>pmg3ReasonClause(reason,count));
+    const issues=clauses.length>1?clauses.slice(0,-1).join(", ")+" and "+clauses.at(-1):clauses[0];
+    return `Originally, ${pmg3Units(original)} ${original===1?"is":"are"} pending, but ${issues}. Therefore, ${pmg3Units(adjusted)} ${adjusted===1?"is":"are"} shown as pending.`;
+}
 function pmg3IssueRemark(pending,affected,phase=""){
     const scope=phase?` in ${phase}`:"";
-    return `Out of ${pmg3Units(pending)}${scope}, ${pmg3Units(affected)} ${affected===1?"has":"have"} a technical or other bank-related issue.`;
+    return `Out of ${pmg3Units(pending)}${scope}, ${pmg3Units(affected)} ${affected===1?"has":"have"} a technical or other bank-related issue`;
 }
+const PMG3_ISSUE_REFERENCE=", as noted in the enumerator-wise list.";
 function pmg3PendingHtml(value){
     return typeof value==="string"&&/^-?\d+\*$/.test(value)?value.slice(0,-1)+"<sup>*</sup>":pmgEscape(value);
 }
@@ -3312,7 +3356,7 @@ function pmg2Parse(text){
         if(other||fourth){
             const entry=adjustments.get(k)||pmg3Errors();
             const description=String(r[ci.description]||"").trim();
-            const reasons=description?[description]:[];
+            const reasons=pmg3ReadReasons(description,other+fourth);
             pmg3AddErrors(entry,{other,fourth,reasons});
             adjustments.set(k,entry);
         }
@@ -3420,13 +3464,13 @@ function renderPmg3Report(){
         for(const key of ["target","achieved","deduction","dB","dC"])total[key]+=row[key];
     };
     const pendency=(row,isTotal=false)=>{
-        const pending=pmg3Marked(row.target-row.achieved,row.deduction);
+        const adjusted=row.target-row.achieved;
+        const pending=pmg3Marked(adjusted,row.deduction);
         if(!row.deduction)return {pending,remark:""};
-        const original=row.target+row.deduction-row.achieved;
-        const reason=isTotal?"a technical or other bank-related issue":[...row.errors.reasons].join("; ")||"an issue flagged in the target sheet";
-        const verb=row.deduction===1?"has":"have";
-        const issue=isTotal?`${pmg3Units(row.deduction)} ${verb} ${reason}`:`the reported issue in ${pmg3Units(row.deduction)} is ${reason.replace(/\.+$/,"")}`;
-        const remark=`Originally ${pmg3Units(original)} ${original===1?"is":"are"} pending, but ${issue}.`;
+        const original=adjusted+row.deduction;
+        const remark=isTotal
+            ?`Originally, ${pmg3Units(original)} ${original===1?"is":"are"} pending, but ${pmg3Units(row.deduction)} ${row.deduction===1?"has":"have"} a technical or bank-related issue, as noted above.`
+            :pmg3EnumeratorRemark(original,adjusted,row.errors);
         return {pending,remark};
     };
     const addExportRow=(division,district,name,row,mobile)=>{
@@ -3559,7 +3603,7 @@ function getPmg3DivisionSummaries(adjusted){
     const [fourth,combined]=tables;
     const fourthRow=(row,entry)=>[
         ...row.slice(0,3),pmg3Marked(row[3],entry.fourth),row[4],
-        entry.fourth?pmg3IssueRemark(row[3],entry.fourth):""
+        entry.fourth?pmg3IssueRemark(row[3],entry.fourth)+PMG3_ISSUE_REFERENCE:""
     ];
     const combinedRow=(row,entry)=>{
         const remarks=[];
@@ -3567,7 +3611,7 @@ function getPmg3DivisionSummaries(adjusted){
         if(entry.other)remarks.push(pmg3IssueRemark(row[1],entry.other,"other phases"));
         return [
             row[0],pmg3Marked(row[1],entry.other),pmg3Marked(row[2],entry.fourth),
-            pmg3Marked(row[3],pmg3ErrorCount(entry)),remarks.join(" ")
+            pmg3Marked(row[3],pmg3ErrorCount(entry)),remarks.length?remarks.join(". ")+PMG3_ISSUE_REFERENCE:""
         ];
     };
     const errorsFor=row=>byDivision.get(pmgSheetDiv(row[0]))||pmg3Errors();
