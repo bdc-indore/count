@@ -3311,11 +3311,10 @@ function pmg3EnumeratorRemark(original,adjusted,errors){
     const issues=clauses.length>1?clauses.slice(0,-1).join(", ")+" and "+clauses.at(-1):clauses[0];
     return `Originally, ${pmg3Units(original)} ${original===1?"is":"are"} pending, but ${issues}. Therefore, ${pmg3Units(adjusted)} ${adjusted===1?"is":"are"} shown as pending.`;
 }
-function pmg3IssueRemark(pending,affected,phase=""){
-    const scope=phase?` in ${phase}`:"";
-    return `Out of ${pmg3Units(pending)}${scope}, ${pmg3Units(affected)} ${affected===1?"has":"have"} a technical or other bank-related issue`;
+function pmg3PendingBreakdown(pending,affected){
+    if(!affected)return pending;
+    return `${pending}* (technical/other issue in ${pmg3Units(affected)} + ${pmg3Units(pending-affected)} pending)`;
 }
-const PMG3_ISSUE_REFERENCE=", as noted in the enumerator-wise list.";
 function pmg3PendingHtml(value){
     return typeof value==="string"&&/^-?\d+\*$/.test(value)?value.slice(0,-1)+"<sup>*</sup>":pmgEscape(value);
 }
@@ -3511,9 +3510,10 @@ function renderPmg3Report(){
     const summaries=document.getElementById("pmg3DivisionSummaries");
     summaries.hidden=!adjusted;
     summaries.innerHTML=adjusted?getPmg3DivisionSummaries(true).map(({title,columns,rows,total})=>{
-        const cells=(values,tag)=>values.map((value,i)=>{
-            if(columns[i]==="Remark")return tag==="td"?remarkCell(value):'<th class="pmg3-remark">Remark</th>';
-            return `<${tag}>${pmg3PendingHtml(value)}</${tag}>`;
+        const cells=(values,tag)=>values.map(value=>{
+            const breakdown=typeof value==="string"?value.match(/^(\-?\d+\*) (\(.+\))$/):null;
+            const content=breakdown?`<strong>${pmg3PendingHtml(breakdown[1])}</strong><span class="block text-slate-600">${pmgEscape(breakdown[2])}</span>`:pmgEscape(value);
+            return `<${tag}>${content}</${tag}>`;
         }).join("");
         return `<h3 class="font-bold text-sm my-2">${title}</h3><table class="nil-table"><thead><tr>${cells(columns,"th")}</tr></thead><tbody>${rows.map(row=>`<tr>${cells(row,"td")}</tr>`).join("")}</tbody><tfoot>${rows.length?`<tr class="row-grand-total">${cells(total,"td")}</tr>`:""}</tfoot></table>`;
     }).join(""):"";
@@ -3602,34 +3602,25 @@ function getPmg3DivisionSummaries(adjusted){
     });
     const [fourth,combined]=tables;
     const fourthRow=(row,entry)=>[
-        ...row.slice(0,3),pmg3Marked(row[3],entry.fourth),row[4],
-        entry.fourth?pmg3IssueRemark(row[3],entry.fourth)+PMG3_ISSUE_REFERENCE:""
+        ...row.slice(0,3),pmg3PendingBreakdown(row[3],entry.fourth),row[4]
     ];
-    const combinedRow=(row,entry)=>{
-        const remarks=[];
-        if(entry.fourth)remarks.push(pmg3IssueRemark(row[2],entry.fourth,"the 4th phase"));
-        if(entry.other)remarks.push(pmg3IssueRemark(row[1],entry.other,"other phases"));
-        return [
-            row[0],pmg3Marked(row[1],entry.other),pmg3Marked(row[2],entry.fourth),
-            pmg3Marked(row[3],pmg3ErrorCount(entry)),remarks.length?remarks.join(". ")+PMG3_ISSUE_REFERENCE:""
-        ];
-    };
+    const combinedRow=(row,entry)=>[
+        row[0],pmg3PendingBreakdown(row[1],entry.other),pmg3PendingBreakdown(row[2],entry.fourth),
+        pmg3PendingBreakdown(row[3],pmg3ErrorCount(entry))
+    ];
     const errorsFor=row=>byDivision.get(pmgSheetDiv(row[0]))||pmg3Errors();
-    fourth.columns.push("Remark");
     fourth.rows=fourth.rows.map(row=>fourthRow(row,errorsFor(row)));
     fourth.total=fourthRow(fourth.total,grand);
-    combined.columns.push("Remark");
     combined.rows=combined.rows.map(row=>combinedRow(row,errorsFor(row)));
     combined.total=combinedRow(combined.total,grand);
     return tables;
 }
 
-function drawPmegpDivisionSummaryTables(doc,tables,startY){
+function drawPmegpDivisionSummaryTables(doc,tables,startY,showBreakdown=false){
     const {navy,red,pendingText,pendingFill,totalFill,totalPendingFill}=PMG_PDF_COLORS;
     const pageHeight=doc.internal.pageSize.getHeight();
     const bottom=14;
-    const withRemarks=tables.some(({columns})=>columns.includes("Remark"));
-    const compact=withRemarks||tables[0].rows.length>19;
+    const compact=showBreakdown||tables[0].rows.length>19;
     let y=startY;
     tables.forEach(({title,columns,rows,total})=>{
         if(y+24>pageHeight-bottom){
@@ -3637,9 +3628,12 @@ function drawPmegpDivisionSummaryTables(doc,tables,startY){
             y=startY;
         }
         const pendingColumn=3;
-        const remarkColumn=columns.indexOf("Remark");
         const columnStyles={0:{halign:"left"}};
-        if(remarkColumn>=0)columnStyles[remarkColumn]={halign:"left",cellWidth:100};
+        if(showBreakdown){
+            columns.forEach((label,i)=>{
+                if(label.includes("Pending"))columnStyles[i]={cellWidth:78};
+            });
+        }
         doc.autoTable({
             head:[
                 [{content:title,colSpan:columns.length,styles:{fillColor:totalFill,textColor:navy,halign:"left",fontSize:10}}],
@@ -3654,20 +3648,19 @@ function drawPmegpDivisionSummaryTables(doc,tables,startY){
             footStyles:{fillColor:totalFill,textColor:0,fontStyle:"bold"},
             columnStyles,
             didParseCell:({section,column,cell})=>{
-                if(column.index===remarkColumn&&section!=="head"&&cell.text[0]){
-                    Object.assign(cell.styles,{fontStyle:"bold",textColor:navy,fillColor:section==="foot"?totalFill:[241,245,250]});
-                }
-                if(column.index!==pendingColumn&&!(section!=="head"&&String(cell.text[0]).endsWith("*")))return;
+                const breakdown=showBreakdown&&section!=="head"&&/^\-?\d+\* \(.*\)$/.test(cell.text[0]);
+                if(breakdown)cell.text=cell.text[0].split(/ (?=\()/,2);
+                if(column.index!==pendingColumn&&!breakdown)return;
                 cell.styles.fillColor=section==="head"?red:section==="foot"?totalPendingFill:pendingFill;
                 if(section!=="head")cell.styles.textColor=pendingText;
                 cell.styles.fontStyle="bold";
             }
         });
-        y=doc.lastAutoTable.finalY+(withRemarks?4:7);
+        y=doc.lastAutoTable.finalY+(showBreakdown?4:7);
     });
 }
 
-function appendPmegpDivisionSummarySheet(wb,{tables,scope,note}){
+function appendPmegpDivisionSummarySheet(wb,{tables,scope,note,showBreakdown=false}){
     const rows=[["PMEGP Division-wise Summary"],[scope]];
     if(note)rows.push([note]);
     rows.push([]);
@@ -3676,11 +3669,7 @@ function appendPmegpDivisionSummarySheet(wb,{tables,scope,note}){
         rows.push([title],columns,...divisionRows,total);
     });
     const sheet=XLSX.utils.aoa_to_sheet(rows);
-    const widths=[27,31,24,19,19];
-    tables.forEach(({columns})=>{
-        const remarkColumn=columns.indexOf("Remark");
-        if(remarkColumn>=0)widths[remarkColumn]=76;
-    });
+    const widths=showBreakdown?[27,64,64,64,19]:[27,31,24,19,19];
     sheet["!cols"]=widths.map(wch=>({wch}));
     XLSX.utils.book_append_sheet(wb,sheet,"Division Summary");
 }
@@ -3689,7 +3678,7 @@ function appendPmg3DivisionSummaries(doc,adjusted){
     const tables=getPmg3DivisionSummaries(adjusted);
     const firstPage=doc.getNumberOfPages()+1;
     doc.addPage();
-    drawPmegpDivisionSummaryTables(doc,tables,adjusted?31:37);
+    drawPmegpDivisionSummaryTables(doc,tables,adjusted?31:37,adjusted);
     const scope=pmegpFilterLabel().replace(/^All Regions \| /,"");
     const pageWidth=doc.internal.pageSize.getWidth();
     for(let page=firstPage;page<=doc.getNumberOfPages();page++){
@@ -3805,7 +3794,7 @@ function exportPmegpExcel(){
             report["!cols"]=columns.map(k=>({wch:k==="Remark"?72:k==="Name of Enumerator"?32:18}));
         }
         XLSX.utils.book_append_sheet(t,report,"PMG_Report_3");
-        if(pmg3Format2())appendPmegpDivisionSummarySheet(t,{tables:getPmg3DivisionSummaries(true),scope:pmegpFilterLabel()});
+        if(pmg3Format2())appendPmegpDivisionSummarySheet(t,{tables:getPmg3DivisionSummaries(true),scope:pmegpFilterLabel(),showBreakdown:true});
         XLSX.utils.book_append_sheet(t,XLSX.utils.json_to_sheet(pmg3Last[1]),"Pendency_List");
     }
 
