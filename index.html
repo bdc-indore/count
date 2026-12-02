@@ -234,7 +234,11 @@
                 <div class="bg-purple-50/60 p-4 rounded-xl border border-purple-200 grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
                     <div class="md:col-span-2">
                         <label class="block text-xs font-bold uppercase text-purple-950 mb-1">📤 Upload Inspection Excel/CSV File (With Unit ID & Insp By)</label>
-                        <input type="file" id="pmegpFileInput" class="block w-full text-xs text-slate-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-purple-900 file:text-white hover:file:bg-purple-950 cursor-pointer border border-purple-300 rounded-lg bg-white p-1">
+                        <input type="file" id="pmegpFileInput" aria-describedby="pmegpFileProgressLabel" class="block w-full text-xs text-slate-500 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-purple-900 file:text-white hover:file:bg-purple-950 cursor-pointer border border-purple-300 rounded-lg bg-white p-1">
+                    </div>
+                    <div id="pmegpFileProgressPanel" class="md:col-start-1 md:col-span-2 md:row-start-2" hidden>
+                        <div id="pmegpFileProgressLabel" class="text-xs font-semibold text-purple-950" role="status"></div>
+                        <progress id="pmegpFileProgress" max="100" value="0" aria-label="Inspection file processing" class="w-full h-2 accent-purple-800"></progress>
                     </div>
                     <div class="text-right">
                         <div id="pmegpUploadStatus" class="text-xs font-bold text-purple-950 bg-purple-200/80 p-2.5 rounded-xl border border-purple-300 inline-block">⏳ Syncing PMEGP Master...</div>
@@ -2431,6 +2435,7 @@ function switchPmegpView(t){
         document.getElementById(v).classList.toggle("hidden",k!==t);
         document.getElementById(b).className=k===t?on:off;
     });
+    if(t==="pmg2")renderPmg2Reconciliation();
 }
 
 // ---- PMG Report PDF: A4 landscape, 3 pages, same colour coding as on screen, heading + table header on every page ----
@@ -3102,6 +3107,23 @@ function pmgAddInsp(key){
 }
 function pmgDelExtra(i){pmgExtra.splice(i,1);try{localStorage.setItem("pmgExtraEnums",JSON.stringify(pmgExtra))}catch(e){}pmgRebuild()}
 function pmgRebuild(){if(pmg2Text){try{pmg2Parse(pmg2Text)}catch(e){}}pmgCache=null;renderPmgReport();renderPmg2Report()}
+function renderPmgUnmatchedUnits(details,offset=0){
+    const units=pmgCache?.unmatched[details.dataset.group]?.units;
+    if(!units)return;
+    const end=Math.min(offset+200,units.length),box=details.lastElementChild;
+    box.querySelector("button")?.remove();
+    box.insertAdjacentHTML("beforeend",units.slice(offset,end).map(u=>
+        `<div class="border-t border-rose-200 py-1">${pmgEscape(u.appId)} | ${pmgEscape(u.phase)} | ${pmgEscape(u.date)} | ${pmgEscape(u.status)} | ${pmgEscape(u.reason)}</div>`
+    ).join(""));
+    if(end<units.length){
+        const more=document.createElement("button");
+        more.type="button";
+        more.className="text-purple-800 font-bold py-1";
+        more.textContent=`Show next ${Math.min(200,units.length-end)} inspections`;
+        more.onclick=()=>renderPmgUnmatchedUnits(details,end);
+        box.appendChild(more);
+    }
+}
 // Dono reports ke neeche wala "naam nahi mile" panel (p = id prefix)
 function pmgPanelsHTML(p){
     const c=pmgCache,allDivs=[...new Set(PMG_DATA.map(r=>r[0]))],esc=s=>String(s).replace(/"/g,"&quot;");
@@ -3118,7 +3140,7 @@ function pmgPanelsHTML(p){
     html+='</div>';
     if(um.length){
         um.sort((x,y)=>x[1].division.localeCompare(y[1].division)||x[1].name.localeCompare(y[1].name));
-        html+=`<div class="border border-rose-300 bg-rose-50 rounded-xl p-3 overflow-x-auto mb-3"><p class="font-bold text-rose-800 mb-2">⚠️ Error: ${iu} inspections (all 4th phase + other phases from 20 Nov 2026) Indore Region me match nahi hue. Name confirm karo ya new enumerator add karo. Har row ke andar Unit ID, Phase, Date aur Status bhi hain.</p><table class="w-full text-xs"><thead><tr class="text-left text-slate-600"><th class="py-1 pr-3">S.No.</th><th class="pr-3">Inspected By</th><th class="pr-3">Division</th><th class="pr-3">District</th><th class="pr-3">Units</th><th class="pr-3">Month (units)</th><th class="pr-3">Reason & inspection details</th><th class="pr-3">Suggestion (kya ye yahi hai?)</th><th class="pr-3">Division chuno</th><th>Phir enumerator chuno</th><th>Ya naya jodo</th></tr></thead><tbody>`+um.map(([k,v],i)=>`<tr class="border-t border-rose-200"><td class="py-1.5 pr-3">${i+1}</td><td class="pr-3 font-bold text-slate-800">${pmgEscape(v.name)}</td><td class="pr-3 font-semibold">${pmgEscape(v.division)}</td><td class="pr-3">${Object.entries(v.dists).map(([d,n])=>pmgEscape(d)+" ("+n+")").join(", ")}</td><td class="pr-3 font-bold text-rose-700">${v.count}</td><td class="pr-3 font-semibold text-slate-700 whitespace-nowrap">${Object.keys(v.months).sort().map(m=>pmgMonthLabel(m)+" ("+v.months[m]+")").join(", ")}</td><td class="pr-3 min-w-[240px]"><div>${Object.entries(v.reasons).map(([reason,n])=>pmgEscape(reason)+" ("+n+")").join("; ")}</div><details class="mt-1"><summary class="cursor-pointer font-bold text-purple-800">View ${v.units.length} inspections</summary><div class="mt-1 max-h-48 overflow-y-auto">${v.units.map(u=>`<div class="border-t border-rose-200 py-1">${pmgEscape(u.appId)} | ${pmgEscape(u.phase)} | ${pmgEscape(u.date)} | ${pmgEscape(u.status)} | ${pmgEscape(u.reason)}</div>`).join("")}</div></details></td><td class="pr-3">${pmgSugHtml(pmgSuggest(v.name,v.division,Object.keys(v.dists)[0]),"pmgSetManual",k)}</td><td class="pr-3"><select ${sel} onchange="pmgDivSel('${p}IE${i}',this.value)">${dOpts(v.division)}</select></td><td class="pr-3"><select id="${p}IE${i}" data-key="${esc(k)}" ${sel} onchange="pmgSetManual(this.dataset.key,this.value)">${pmgEnumOpts(v.division)}</select></td><td><button class="bg-purple-800 hover:bg-purple-900 text-white font-bold rounded-lg px-2 py-1 text-[11px] cursor-pointer whitespace-nowrap" data-key="${esc(k)}" onclick="pmgAddInsp(this.dataset.key)">➕ Add as new enumerator</button></td></tr>`).join("")+`</tbody></table></div>`;
+        html+=`<div class="border border-rose-300 bg-rose-50 rounded-xl p-3 overflow-x-auto mb-3"><p class="font-bold text-rose-800 mb-2">⚠️ Error: ${iu} inspections (all 4th phase + other phases from 20 Nov 2026) Indore Region me match nahi hue. Name confirm karo ya new enumerator add karo. Har row ke andar Unit ID, Phase, Date aur Status bhi hain.</p><table class="w-full text-xs"><thead><tr class="text-left text-slate-600"><th class="py-1 pr-3">S.No.</th><th class="pr-3">Inspected By</th><th class="pr-3">Division</th><th class="pr-3">District</th><th class="pr-3">Units</th><th class="pr-3">Month (units)</th><th class="pr-3">Reason & inspection details</th><th class="pr-3">Suggestion (kya ye yahi hai?)</th><th class="pr-3">Division chuno</th><th>Phir enumerator chuno</th><th>Ya naya jodo</th></tr></thead><tbody>`+um.map(([k,v],i)=>`<tr class="border-t border-rose-200"><td class="py-1.5 pr-3">${i+1}</td><td class="pr-3 font-bold text-slate-800">${pmgEscape(v.name)}</td><td class="pr-3 font-semibold">${pmgEscape(v.division)}</td><td class="pr-3">${Object.entries(v.dists).map(([d,n])=>pmgEscape(d)+" ("+n+")").join(", ")}</td><td class="pr-3 font-bold text-rose-700">${v.count}</td><td class="pr-3 font-semibold text-slate-700 whitespace-nowrap">${Object.keys(v.months).sort().map(m=>pmgMonthLabel(m)+" ("+v.months[m]+")").join(", ")}</td><td class="pr-3 min-w-[240px]"><div>${Object.entries(v.reasons).map(([reason,n])=>pmgEscape(reason)+" ("+n+")").join("; ")}</div><details class="mt-1" data-group="${pmgEscape(k)}" ontoggle="if(this.open&&!this.lastElementChild.childElementCount)renderPmgUnmatchedUnits(this)"><summary class="cursor-pointer font-bold text-purple-800">View ${v.units.length} inspections</summary><div class="mt-1 max-h-48 overflow-y-auto"></div></details></td><td class="pr-3">${pmgSugHtml(pmgSuggest(v.name,v.division,Object.keys(v.dists)[0]),"pmgSetManual",k)}</td><td class="pr-3"><select ${sel} onchange="pmgDivSel('${p}IE${i}',this.value)">${dOpts(v.division)}</select></td><td class="pr-3"><select id="${p}IE${i}" data-key="${esc(k)}" ${sel} onchange="pmgSetManual(this.dataset.key,this.value)">${pmgEnumOpts(v.division)}</select></td><td><button class="bg-purple-800 hover:bg-purple-900 text-white font-bold rounded-lg px-2 py-1 text-[11px] cursor-pointer whitespace-nowrap" data-key="${esc(k)}" onclick="pmgAddInsp(this.dataset.key)">➕ Add as new enumerator</button></td></tr>`).join("")+`</tbody></table></div>`;
     }else html+=pmegpUploadedRaw.length?'<p class="font-bold text-emerald-700 mb-2">✅ Indore Region ke eligible inspections enumerators se match ho gaye.</p>':'<p class="mb-2">Inspection file upload karne par Achieved aur date columns bhar jayenge.</p>';
     if(pmgExtra.length)html+=`<div class="mb-3 text-slate-600"><b>Naye enumerator (manual target):</b> `+pmgExtra.map((x,i)=>`${x.n} (${x.d}) Target ${x.tg} <a href="#" class="text-rose-700 underline" onclick="pmgDelExtra(${i});return false">hatao</a>`).join(" &nbsp;|&nbsp; ")+`</div>`;
     const pm=Object.entries(pmgManualMap);
@@ -3153,6 +3175,12 @@ function computePmgData(){
     pmgSetDateRanges(latest);
     const enums=PMG_DATA.map((r,i)=>({i,div:r[0],dist:r[1],name:r[2],target:pmgSV(i,"t",r[3]),prev:pmgSV(i,"p",r[7]||0),tt:r[4],bp:pmgSV(i,"bp",r[5]),br:pmgSV(i,"br",r[6]),mobile:r[8]||"",tok:pmgNameTokens(r[2]),ach:[],n2:[],pre:[],oth2:[],v:[],nv:[],oth:[],dA:[],dB:[],dC:[],n:[]}));
     const unmatched={}, audit={eligible:0,matched:0,errors:0,byDay:{},byDivision:{}};
+    const candidates=new Map(),matches=new Map();
+    enums.forEach(e=>{
+        const division=e.div.toUpperCase();
+        if(!candidates.has(division))candidates.set(division,[]);
+        candidates.get(division).push(e);
+    });
     const addUnmatched=(r,master,reason)=>{
         const division=master.division||"UNKNOWN DIVISION",name=r.inspBy||"Unassigned";
         const mk=pmgKey(name),k=(mk||"unassigned")+"|"+String(division).toUpperCase();
@@ -3180,21 +3208,25 @@ function computePmgData(){
         audit.byDay[day].eligible++;
         if(!audit.byDivision[division])audit.byDivision[division]={eligible:0,matched:0,errors:0};
         audit.byDivision[division].eligible++;
-        const tk=pmgNameTokens(r.inspBy),mk=pmgKey(r.inspBy),dvU=division.toUpperCase(),mkd=mk+"|"+dvU;
-        const cand=enums.filter(e=>e.div.toUpperCase()===dvU);
-        if(!cand.length){addUnmatched(r,master,"Division ka enumerator sheet me nahi mila");return}
-        let best=null,bs=0;
-        const man=Object.keys(pmgManualMap).length?(pmgManualMap[mkd]||pmgManualMap[mk]):null;
-        if(man){const me=cand.find(e=>e.name===man);if(me){best=me;bs=1000}}
-        if(!best)cand.forEach(e=>{
-            if(!e.tok.length||!tk.length)return;
-            const inter=tk.filter(t=>e.tok.includes(t)).length;
-            let sc=0;
-            if(inter===tk.length&&inter===e.tok.length)sc=100+inter;
-            else if(inter===tk.length||inter===e.tok.length)sc=inter*10-Math.abs(tk.length-e.tok.length);
-            if(sc>bs){bs=sc;best=e}
-        });
-        if(!best||bs<=0){addUnmatched(r,master,"Inspected By enumerator list me nahi mila");return}
+        const dvU=division.toUpperCase(),cand=candidates.get(dvU);
+        if(!cand){addUnmatched(r,master,"Division ka enumerator sheet me nahi mila");return}
+        const matchKey=dvU+"|"+r.inspBy;
+        if(!matches.has(matchKey)){
+            const tk=pmgNameTokens(r.inspBy),mk=tk.slice().sort().join(" ");
+            const man=pmgManualMap[mk+"|"+dvU]||pmgManualMap[mk];
+            let best=man?cand.find(e=>e.name===man):null,score=0;
+            if(!best)cand.forEach(e=>{
+                if(!e.tok.length||!tk.length)return;
+                const inter=tk.filter(t=>e.tok.includes(t)).length;
+                let sc=0;
+                if(inter===tk.length&&inter===e.tok.length)sc=100+inter;
+                else if(inter===tk.length||inter===e.tok.length)sc=inter*10-Math.abs(tk.length-e.tok.length);
+                if(sc>score){score=sc;best=e}
+            });
+            matches.set(matchKey,best);
+        }
+        const best=matches.get(matchKey);
+        if(!best){addUnmatched(r,master,"Inspected By enumerator list me nahi mila");return}
         audit.matched++;audit.byDay[day].matched++;audit.byDivision[division].matched++;
         const u={appId:r.unitId,division,region:master.region,phase:master.phase,inspBy:r.inspBy,date:r.dateDisp||r.date||"-",status:r.status};
         if(!is4){
@@ -3425,8 +3457,11 @@ function renderPmg2Report(){
         Object.keys(tot).forEach(k=>tot[k]+=a[k]);
     });
     tf.innerHTML='<tr class="row-grand-total"><td colspan="3" class="font-bold">Grand Total</td>'+totTds(tot,true)+'</tr>';
-    document.getElementById("pmgUnmatched2").innerHTML=pmgPanelsHTML("b");
+    if(pmegpCurrentView==="pmg2")renderPmg2Reconciliation();
     renderPmg3Report();
+}
+function renderPmg2Reconciliation(){
+    document.getElementById("pmgUnmatched2").innerHTML=pmgPanelsHTML("b");
 }
 let pmg3Last=[];
 function renderPmg3Report(){
@@ -3530,22 +3565,103 @@ function renderPmg3Report(){
     t2.querySelector("tbody").innerHTML=bot.map((x,i)=>`<tr><td>${i+1}</td><td class="pmg3-l text-left px-2 font-bold">${x.e.div}</td><td class="pmg3-l text-left px-2">${x.e.dist}</td><td class="pmg3-name pmg3-l text-left px-2 font-bold">${pmgEscape(x.e.name)}</td><td>${pmgEscape(pmgMobile(x.e))}</td><td>${x.e.target}</td><td>${x.a}</td>${pendTd}${x.p}</td></tr>`).join("")||'<tr><td colspan="8">Data nahi hai</td></tr>';
     pmg3Last=[rows3,bot.map((x,i)=>({"S.No":i+1,"Division":x.e.div,"District":x.e.dist,"Name of Enumerator":x.e.name,"Mobile Number":pmgMobile(x.e),"Target":x.e.target,"Achieved":x.a,"PENDING":x.p}))];
 }
+function pmg3Format2Pdf(doc,subtitle,date,rows){
+    const {navy,red,pendingText,pendingFill,totalFill,totalPendingFill,grandFill}=PMG_PDF_COLORS;
+    const a4Height=297,pageWidth=210,top=28,bottom=9;
+    const dateKeys=Object.keys(rows[0]||{}).filter(key=>/^\d{2}-\d{2}-\d{4}$/.test(key)||key==="Latest Day"||key==="1 Day Before Latest");
+    const keys=["District","Name of Enumerator","Target","Achieved","PENDING",...dateKeys,"Mobile Number","Remark"];
+    const widths=[24,55-13*dateKeys.length,13,18,18,...dateKeys.map(()=>13),22,44];
+    const columnStyles=Object.fromEntries(widths.map((cellWidth,index)=>[index,{cellWidth}]));
+    const pendingColumn=4,remarkColumn=keys.length-1;
+    const drawHeader=()=>{
+        doc.setTextColor(0).setFont("helvetica","bold").setFontSize(14)
+            .text("DEPARTMENT OF POSTS - REGIONAL OFFICE INDORE",pageWidth/2,11,{align:"center"});
+        doc.setFontSize(9).text(subtitle+" - FORMAT 2",pageWidth/2,18,{align:"center"});
+        doc.setFont("helvetica","normal").setFontSize(9).text("Report Date: "+date,pageWidth/2,23,{align:"center"});
+    };
+    const groups=new Map();
+    let grand;
+    for(const row of rows){
+        if(row.Division==="Grand Total"){grand=row;continue}
+        const subtotal=!row["Name of Enumerator"];
+        const division=subtotal?row.Division.replace(/ Total$/,""):row.Division;
+        if(!groups.has(division))groups.set(division,[]);
+        groups.get(division).push(row);
+    }
+    const sections=[...groups];
+    if(grand&&sections.length)sections.at(-1)[1].push(grand);
+    const drawDivision=(pdf,division,sectionRows,startY)=>{
+        const body=sectionRows.map(row=>{
+            const values=keys.map(key=>row[key]??"");
+            return row["Name of Enumerator"]?values:[
+                {content:row.Division==="Grand Total"?"Grand Total":"Division Total",colSpan:2},
+                ...values.slice(2)
+            ];
+        });
+        pdf.autoTable({
+            startY,margin:{top,left:8,right:8,bottom},tableWidth:194,theme:"grid",rowPageBreak:"avoid",
+            head:[
+                [{content:division,colSpan:keys.length,styles:{fillColor:totalFill,textColor:navy,fontSize:9.5,halign:"left"}}],
+                keys.map(key=>key==="Name of Enumerator"?"Enumerator":key==="Mobile Number"?"Mobile":key)
+            ],
+            body,columnStyles,
+            styles:{fontSize:8.5,cellPadding:{top:.8,bottom:.8,left:1.1,right:1.1},valign:"middle",halign:"center",textColor:0,lineWidth:.15,lineColor:[130,130,130]},
+            headStyles:{fillColor:navy,textColor:255,fontStyle:"bold"},
+            didParseCell:({section,row,column,cell})=>{
+                if(section==="head"){
+                    if(row.index===1&&column.index===pendingColumn)cell.styles.fillColor=red;
+                    return;
+                }
+                const entry=sectionRows[row.index],subtotal=!entry["Name of Enumerator"];
+                if(subtotal){
+                    cell.styles.fillColor=entry.Division==="Grand Total"?grandFill:totalFill;
+                    cell.styles.fontStyle="bold";
+                }
+                if(column.index<2)cell.styles.halign="left";
+                if(column.index===1)cell.styles.fontStyle="bold";
+                if(column.index===pendingColumn)Object.assign(cell.styles,{fillColor:subtotal?totalPendingFill:pendingFill,textColor:pendingText,fontStyle:"bold",fontSize:9.5});
+                if(column.index===remarkColumn&&entry.Remark)Object.assign(cell.styles,{
+                    fillColor:subtotal?totalFill:[241,245,250],textColor:navy,halign:"left",fontSize:7.5
+                });
+            }
+        });
+    };
+    // Measure a complete division before choosing its page, without measuring DOM rowspans.
+    const {jsPDF:J}=window.jspdf;
+    drawHeader();
+    let y=top;
+    for(const [division,sectionRows] of sections){
+        const measure=new J("p","mm",[pageWidth,2000]);
+        drawDivision(measure,division,sectionRows,top);
+        const height=measure.lastAutoTable.finalY-top;
+        if(y+height>doc.getPageHeight()-bottom+.01){
+            const pageHeight=Math.max(a4Height,Math.ceil(top+height+bottom+1));
+            if(y===top)doc.deletePage(doc.getNumberOfPages());
+            doc.addPage(pageHeight===a4Height?"a4":[pageWidth,pageHeight],"p");
+            drawHeader();
+            y=top;
+        }
+        drawDivision(doc,division,sectionRows,y);
+        y=doc.lastAutoTable.finalY+3;
+    }
+}
+
 function pmg3Pdf(tid,subtitle,fname){
     const adjusted=tid==="tablePmgReport3"&&pmg3Format2();
-    const{jsPDF:J}=window.jspdf,d=new J(adjusted?"l":"p","mm","a4"),W=d.internal.pageSize.getWidth(),ds=pmegpFmtDate(new Date());
+    const{jsPDF:J}=window.jspdf,d=new J("p","mm","a4"),W=d.internal.pageSize.getWidth(),ds=pmegpFmtDate(new Date());
+    if(adjusted){
+        pmg3Format2Pdf(d,subtitle,ds,pmg3Last[0]||[]);
+        appendPmg3DivisionSummaries(d,true);
+        d.save(fname);
+        return;
+    }
     const {navy,red,pendingText,pendingFill,totalFill,totalPendingFill,grandFill}=PMG_PDF_COLORS;
-    const head=()=>{d.setTextColor(0,0,0);d.setFont("helvetica","bold");d.setFontSize(15);d.text("DEPARTMENT OF POSTS - REGIONAL OFFICE INDORE",W/2,15,{align:"center"});d.setFontSize(10);d.text(subtitle+(adjusted?" - FORMAT 2":""),W/2,22,{align:"center"});d.setFont("helvetica","normal");d.text("Report Date: "+ds,W/2,27.5,{align:"center"})};
+    const head=()=>{d.setTextColor(0,0,0);d.setFont("helvetica","bold");d.setFontSize(15);d.text("DEPARTMENT OF POSTS - REGIONAL OFFICE INDORE",W/2,15,{align:"center"});d.setFontSize(10);d.text(subtitle,W/2,22,{align:"center"});d.setFont("helvetica","normal");d.text("Report Date: "+ds,W/2,27.5,{align:"center"})};
     d.autoTable({html:"#"+tid,startY:31,margin:{top:31,left:10,right:10,bottom:10},theme:"grid",
         styles:{fontSize:8.5,cellPadding:2,valign:"middle",halign:"center",lineColor:[130,130,130],lineWidth:.2,textColor:[0,0,0]},
         headStyles:{fillColor:navy,textColor:255,fontStyle:"bold",halign:"center"},
         didParseCell:h=>{
             const r=h.cell.raw,cl=r&&r.classList;if(!cl)return;
-            if(cl.contains("pmg3-remark")){
-                Object.assign(h.cell.styles,{cellWidth:74,halign:"left"});
-                if(h.section==="body"&&r.textContent.trim()){
-                    Object.assign(h.cell.styles,{fontStyle:"bold",fontSize:8,textColor:navy,fillColor:cl.contains("pmg3-remark-total")?totalFill:[241,245,250]});
-                }
-            }
             if(h.section==="head"){if(cl.contains("pmg3-pend"))h.cell.styles.fillColor=red;return}
             if(cl.contains("pmg3-l"))h.cell.styles.halign="left";
             if(cl.contains("pmg3-name")||cl.contains("pmg3-div"))h.cell.styles.fontStyle="bold";
@@ -3554,7 +3670,7 @@ function pmg3Pdf(tid,subtitle,fname){
             if(cl.contains("pmg3-totpend")){h.cell.styles.fillColor=totalPendingFill;h.cell.styles.textColor=pendingText;h.cell.styles.fontStyle="bold";h.cell.styles.fontSize=9.5}
         },
         didDrawPage:head});
-    if(tid==="tablePmgReport3")appendPmg3DivisionSummaries(d,adjusted);
+    if(tid==="tablePmgReport3")appendPmg3DivisionSummaries(d,false);
     d.save(fname);
 }
 function getPmegpDivisionSummaries(divisions){
@@ -3630,8 +3746,9 @@ function drawPmegpDivisionSummaryTables(doc,tables,startY,showBreakdown=false){
         const pendingColumn=3;
         const columnStyles={0:{halign:"left"}};
         if(showBreakdown){
+            const portrait=doc.internal.pageSize.getWidth()<250;
             columns.forEach((label,i)=>{
-                if(label.includes("Pending"))columnStyles[i]={cellWidth:78};
+                if(label.includes("Pending"))columnStyles[i]={cellWidth:portrait?(columns.length===4?51:58):78};
             });
         }
         doc.autoTable({
@@ -3677,7 +3794,7 @@ function appendPmegpDivisionSummarySheet(wb,{tables,scope,note,showBreakdown=fal
 function appendPmg3DivisionSummaries(doc,adjusted){
     const tables=getPmg3DivisionSummaries(adjusted);
     const firstPage=doc.getNumberOfPages()+1;
-    doc.addPage();
+    doc.addPage("a4",doc.getPageWidth()>doc.getPageHeight()?"l":"p");
     drawPmegpDivisionSummaryTables(doc,tables,adjusted?31:37,adjusted);
     const scope=pmegpFilterLabel().replace(/^All Regions \| /,"");
     const pageWidth=doc.internal.pageSize.getWidth();
@@ -3802,51 +3919,148 @@ function exportPmegpExcel(){
     logGeneratedReport("PMEGP Complete Report Excel",()=>exportPmegpExcel());
 }
 
-document.getElementById("pmegpFileInput").addEventListener("change",function(t){
-    const e=t.target.files[0];
-    if(!e)return;
-    const o=document.getElementById("pmegpUploadStatus");
-    o.innerHTML="🔄 Reading Inspection File...";
-    const n=new FileReader;
-    n.onload=function(t){
-        try{
-            const e=XLSX.read(t.target.result,{type:"array",cellDates:!0,dense:!0}).Sheets[XLSX.read(t.target.result,{type:"array"}).SheetNames[0]],
-                  n=XLSX.utils.sheet_to_json(e,{header:1,defval:""});
-            let i=0;
-            for(let t=0;t<Math.min(10,n.length);t++){
-                const e=n[t].map(t=>String(t).trim().toUpperCase());
-                if(e.includes("UNIT ID")||e.includes("INSP BY")||e.includes("APP_ID")||e.includes("INSPECTOR")){i=t;break}
-            }
-            const s=n[i].map(t=>String(t).trim().toUpperCase()),
-                  l=Math.max(s.indexOf("UNIT ID"),s.indexOf("APP_ID"),0);
-            let a=s.indexOf("INSP BY");
-            -1===a&&(a=s.indexOf("INSPECTOR")),-1===a&&(a=s.indexOf("NAME OF INSPECTOR")),-1===a&&(a=5);
-            const d=s.indexOf("INSPECTED DATE")>-1?s.indexOf("INSPECTED DATE"):s.indexOf("DATE")>-1?s.indexOf("DATE"):7,
-                  r=s.indexOf("STATUS")>-1?s.indexOf("STATUS"):8,
-                  divIdx=s.indexOf("DIVISION")>-1?s.indexOf("DIVISION"):s.indexOf("DIV")>-1?s.indexOf("DIV"):-1,
-                  distIdx=s.indexOf("DISTRICT")>-1?s.indexOf("DISTRICT"):s.indexOf("DIST")>-1?s.indexOf("DIST"):-1;
+function pmegpYield(){return new Promise(resolve=>setTimeout(resolve,0))}
 
-            pmegpUploadedRaw=[];
-            for(let t=i+1;t<n.length;t++){
-                const e=n[t];
-                if(!e||!e.length)continue;
-                const o=String(e[l]||"").trim();
-                if(!o||o.toUpperCase().includes("TOTAL")||o.toUpperCase().includes("SUMMARY"))continue;
-                const inspName=String(e[a]||"Unassigned").trim(),
-                      rawDateVal=e[d],pd=pmegpParseDate(rawDateVal),
-                      inspDate=pd?pmegpFmtDate(pd):String(rawDateVal||"").trim(),
-                      inspStatus=String(e[r]||"Inspected").trim(),
-                      rawDivName=divIdx>-1?String(e[divIdx]||"").trim():"",
-                      rawDist=distIdx>-1?String(e[distIdx]||"").trim():"";
-
-                pmegpUploadedRaw.push({unitId:o,inspBy:inspName,date:inspDate,dateDisp:inspDate,dayNum:pd?pd.getFullYear()*10000+(pd.getMonth()+1)*100+pd.getDate():0,monthKey:pd?pd.getFullYear()+"-"+String(pd.getMonth()+1).padStart(2,"0"):"NA",status:inspStatus,fileDiv:rawDivName,district:rawDist});
-            }
-            o.innerHTML=`✅ Uploaded! (${pmegpUploadedRaw.length} Inspections)`;
-            processPmegpData();
-        }catch(t){
-            console.error(t),o.innerHTML="❌ Error reading inspection file.";
+async function pmegpExtractInspections(buffer,emit){
+    // Read the first worksheet once and visit only the cells needed by the report.
+    const wb=XLSX.read(buffer,{type:"array",cellDates:true,dense:true,sheets:0});
+    const sheet=wb.Sheets[wb.SheetNames[0]];
+    if(!sheet||!sheet["!ref"])throw new Error("The first sheet is empty.");
+    const range=XLSX.utils.decode_range(sheet["!ref"]);
+    const cell=(row,col)=>col<0?"":sheet[row]?.[col]?.v;
+    const headers=row=>Array.from({length:range.e.c-range.s.c+1},(_,i)=>
+        String(cell(row,range.s.c+i)??"").trim().toUpperCase());
+    let headerRow=range.s.r;
+    for(let row=range.s.r;row<=Math.min(range.s.r+9,range.e.r);row++){
+        if(headers(row).some(h=>["UNIT ID","INSP BY","APP_ID","INSPECTOR","NAME OF INSPECTOR"].includes(h))){
+            headerRow=row;
+            break;
         }
-    },n.readAsArrayBuffer(e);
+    }
+    const header=headers(headerRow);
+    const col=(aliases,fallback=-1)=>{
+        const offset=aliases.map(alias=>header.indexOf(alias)).find(i=>i>=0);
+        return offset===undefined?fallback:range.s.c+offset;
+    };
+    const id=col(["UNIT ID","APP_ID"],range.s.c),inspector=col(["INSP BY","INSPECTOR","NAME OF INSPECTOR"],range.s.c+5),
+        date=col(["INSPECTED DATE","DATE"],range.s.c+7),status=col(["STATUS"],range.s.c+8),
+        div=col(["DIVISION","DIV"]),district=col(["DISTRICT","DIST"]);
+    const batchSize=2000;
+    for(let start=headerRow+1;start<=range.e.r;start+=batchSize){
+        const batch=[],end=Math.min(start+batchSize,range.e.r+1);
+        for(let row=start;row<end;row++){
+            const unitId=String(cell(row,id)||"").trim();
+            if(!unitId||/TOTAL|SUMMARY/i.test(unitId))continue;
+            const rawDate=cell(row,date),parsed=pmegpParseDate(rawDate);
+            const dateDisp=parsed?pmegpFmtDate(parsed):String(rawDate||"").trim();
+            batch.push({
+                unitId,inspBy:String(cell(row,inspector)||"Unassigned").trim(),date:dateDisp,dateDisp,
+                dayNum:parsed?parsed.getFullYear()*10000+(parsed.getMonth()+1)*100+parsed.getDate():0,
+                monthKey:parsed?parsed.getFullYear()+"-"+String(parsed.getMonth()+1).padStart(2,"0"):"NA",
+                status:String(cell(row,status)||"Inspected").trim(),
+                fileDiv:String(cell(row,div)||"").trim(),district:String(cell(row,district)||"").trim()
+            });
+        }
+        emit(batch,Math.round((end-headerRow-1)*100/(range.e.r-headerRow)));
+        if(end<=range.e.r)await pmegpYield();
+    }
+}
+
+function pmegpParseInWorker(file,onBatch,onRead){
+    const scriptUrl=document.querySelector('script[src*="/xlsx/"]').src;
+    const code=`
+        const PMEGP_MON=${JSON.stringify(PMEGP_MON)};
+        ${pmegpYield.toString()}
+        ${pmegpParseDate.toString()}
+        ${pmegpFmtDate.toString()}
+        ${pmegpExtractInspections.toString()}
+        self.onmessage=({data:file})=>{
+            try{importScripts(${JSON.stringify(scriptUrl)})}catch(error){
+                self.postMessage({type:"unavailable"});return;
+            }
+            const reader=new FileReader();
+            reader.onprogress=e=>{if(e.lengthComputable)self.postMessage({type:"read",percent:Math.round(e.loaded*100/e.total)})};
+            reader.onerror=()=>self.postMessage({type:"error",message:"Unable to read the selected file."});
+            reader.onload=async ()=>{
+                self.postMessage({type:"decode"});
+                try{
+                    await pmegpExtractInspections(reader.result,(rows,percent)=>self.postMessage({type:"batch",rows,percent}));
+                    self.postMessage({type:"done"});
+                }catch(error){self.postMessage({type:"error",message:error.message})}
+            };
+            reader.readAsArrayBuffer(file);
+        };`;
+    return new Promise((resolve,reject)=>{
+        let worker;
+        const url=URL.createObjectURL(new Blob([code],{type:"application/javascript"}));
+        try{worker=new Worker(url)}catch(error){URL.revokeObjectURL(url);resolve(false);return}
+        let decoding=false;
+        const finish=()=>{
+            worker.terminate();
+            URL.revokeObjectURL(url);
+        };
+        worker.onerror=event=>{
+            finish();
+            if(decoding)reject(new Error(event.message||"The file could not be processed."));
+            else resolve(false);
+        };
+        worker.onmessage=({data})=>{
+            if(data.type==="read")onRead(Math.round(data.percent*.15),"Reading file");
+            if(data.type==="decode"){decoding=true;onRead(20,"Opening worksheet")}
+            if(data.type==="batch")onBatch(data.rows,data.percent);
+            if(data.type==="done"){finish();resolve(true)}
+            if(data.type==="unavailable"){finish();resolve(false)}
+            if(data.type==="error"){finish();reject(new Error(data.message))}
+        };
+        try{worker.postMessage(file)}catch(error){finish();reject(error)}
+    });
+}
+
+document.getElementById("pmegpFileInput").addEventListener("change",async function(event){
+    const input=event.currentTarget,file=input.files[0];
+    if(!file)return;
+    const panel=document.getElementById("pmegpFileProgressPanel"),
+        label=document.getElementById("pmegpFileProgressLabel"),bar=document.getElementById("pmegpFileProgress");
+    const progress=(percent,stage)=>{
+        bar.hidden=false;
+        bar.value=percent;
+        label.textContent=`${stage} · ${percent}%`;
+    };
+    const rows=[];
+    const onBatch=(batch,percent)=>{
+        for(const row of batch)rows.push(row);
+        progress(20+Math.round(percent*.66),"Processing inspection rows");
+    };
+    input.disabled=true;
+    panel.hidden=false;
+    progress(0,"Reading file");
+    try{
+        let parsed=false;
+        if(typeof Worker==="function")parsed=await pmegpParseInWorker(file,onBatch,progress);
+        if(!parsed){
+            const buffer=await file.arrayBuffer();
+            progress(20,"Opening worksheet");
+            await pmegpYield();
+            await pmegpExtractInspections(buffer,onBatch);
+        }
+        progress(90,"Matching inspections and building reports");
+        await pmegpYield();
+        const previous=pmegpUploadedRaw;
+        pmegpUploadedRaw=rows;
+        try{processPmegpData()}catch(error){
+            pmegpUploadedRaw=previous;
+            pmgCache=null;
+            throw error;
+        }
+        progress(100,`Ready · ${rows.length.toLocaleString("en-IN")} inspections`);
+    }catch(error){
+        console.error("PMEGP inspection upload failed",error);
+        bar.hidden=true;
+        label.textContent=`Could not process the inspection file. ${error.message||"Try selecting the file again."}`;
+    }finally{
+        input.disabled=false;
+        input.value="";
+    }
 });
 
 // ----------------- BOOKING & DIGITAL & PLI ROUTINES -----------------
