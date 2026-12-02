@@ -371,12 +371,21 @@
                         <h2 class="text-lg font-extrabold text-[#31103f]">DEPARTMENT OF POSTS - REGIONAL OFFICE INDORE</h2>
                         <p class="text-xs font-bold text-slate-700">PMEGP ENUMERATOR WISE REPORT (4TH PHASE + OTHER PHASES FROM 20.11.2026)</p>
                         <p class="text-xs text-slate-500" id="pmg3Date"></p>
+                        <label class="inline-flex items-center gap-2 mt-2 text-xs font-bold text-purple-950">
+                            Report format
+                            <select id="pmg3Format" class="border border-purple-300 rounded-md px-2 py-1 bg-white" onchange="renderPmg3Report()">
+                                <option value="1">Format 1</option>
+                                <option value="2">Format 2</option>
+                            </select>
+                        </label>
+                        <p id="pmg3AdjustmentStatus" class="text-xs text-amber-800 mt-1" hidden></p>
                         <div class="flex items-center justify-center gap-5 flex-wrap mt-2">
                             <label class="flex items-center gap-1.5 text-xs font-bold text-purple-950 cursor-pointer"><input type="checkbox" id="pmg3AddLatest" onchange="renderPmg3Report()"> Add latest day column <span id="pmg3LatestLbl" class="text-slate-500 font-semibold"></span></label>
                             <label class="flex items-center gap-1.5 text-xs font-bold text-purple-950 cursor-pointer"><input type="checkbox" id="pmg3AddPrev" onchange="renderPmg3Report()"> Add 1 day before latest day column <span id="pmg3PrevLbl" class="text-slate-500 font-semibold"></span></label>
                         </div>
                     </div>
                     <table class="nil-table" id="tablePmgReport3"><thead></thead><tbody></tbody></table>
+                    <div id="pmg3DivisionSummaries" class="mt-4" hidden></div>
                 </div>
 
                 <div id="pmegpBottom15View" class="overflow-x-auto p-1 hidden">
@@ -3239,6 +3248,27 @@ function pmg2Find(name,sdiv,sdist){
     return best.length?best[0]:-1;
 }
 let pmg2Text="";
+let pmg3SheetAdjustments=new Map(),pmg3ErrorColumnsAvailable=false;
+function pmg3Format2(){return document.getElementById("pmg3Format").value==="2"}
+function pmg3AdjustmentKey(division,name){return pmgSheetDiv(division)+"|"+pmgKey(name)}
+function pmg3Errors(){return {other:0,fourth:0,reasons:new Set(),fourthReasons:new Set()}}
+function pmg3AddErrors(total,entry){
+    if(!entry)return;
+    total.other+=entry.other;
+    total.fourth+=entry.fourth;
+    entry.reasons.forEach(reason=>total.reasons.add(reason));
+    entry.fourthReasons.forEach(reason=>total.fourthReasons.add(reason));
+}
+function pmg3ErrorCount(entry){return entry?entry.other+entry.fourth:0}
+function pmg3Reason(entry){
+    return [...entry.reasons].join("; ")||pmg3ErrorCount(entry)+" unit(s) are marked as errors in the target sheet";
+}
+function pmg3Pending(original,deduction){
+    return deduction?(original-deduction)+"*":original;
+}
+function pmg3PendingHtml(value){
+    return typeof value==="string"&&/^-?\d+\*$/.test(value)?value.slice(0,-1)+"<sup>*</sup>":pmgEscape(value);
+}
 const PMG_DIV_ORDER=["INDORE","KHANDWA","KHARGONE","DHAR","DEWAS","UJJAIN","RATLAM","MANDSAUR","SEHORE"];
 function pmgSheetDiv(v){
     const d=String(v||"").toUpperCase().replace(/\s+/g," ").trim();
@@ -3251,26 +3281,37 @@ const pmgTitle=s=>String(s).toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
 function pmg2Parse(text){
     const wb=XLSX.read(text,{type:"string"}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:""});
     if(!rows.length)throw new Error("empty");
-    const H=rows[0].map(x=>String(x).toLowerCase());
+    const H=rows[0].map(x=>String(x).toLowerCase().trim().replace(/\s+/g," "));
     const fi=(f,fb)=>{const i=H.findIndex(f);return i>-1?i:fb};
     const ci={
         div:fi(h=>h.includes("division"),1),
         name:fi(h=>h.includes("enumerator"),2),
         prev:fi(h=>h.includes("previous"),4),
-        p4:fi(h=>h.includes("4th"),5),
-        bp:fi(h=>h.includes("pending at bank"),6),
-        br:fi(h=>h.includes("received"),7),
+        p4:fi(h=>h.includes("4th")&&!h.includes("error"),5),
+        bp:fi(h=>h.includes("pending at bank"),-1),
+        br:fi(h=>h.includes("received"),-1),
+        otherError:H.indexOf("other phase error"),
+        fourthError:H.indexOf("4th phase error"),
+        description:H.findIndex(h=>h==="des"||h==="description"),
         dist:fi(h=>h.includes("district"),-1),
         mobile:fi(h=>/mobile|mob\.?\s*no|contact\s*(?:number|no)|phone|cell\s*(?:number|no)/i.test(h),-1)
     };
     const n=v=>{const x=parseInt(String(v).replace(/[^0-9-]/g,""),10);return isNaN(x)?0:x};
-    const map={},list=[];
+    const map={},list=[],adjustments=new Map();
     rows.slice(1).forEach(r=>{
         const name=String(r[ci.name]||"").trim(),div=pmgSheetDiv(r[ci.div]);
         if(!name||!div)return;
+        const k=pmg3AdjustmentKey(div,name);
+        const other=Math.max(0,n(r[ci.otherError])),fourth=Math.max(0,n(r[ci.fourthError]));
+        if(other||fourth){
+            const entry=adjustments.get(k)||pmg3Errors();
+            const description=String(r[ci.description]||"").trim();
+            const reasons=description?[description]:[];
+            pmg3AddErrors(entry,{other,fourth,reasons,fourthReasons:fourth?reasons:[]});
+            adjustments.set(k,entry);
+        }
         const pv=n(r[ci.prev]),t=pv+n(r[ci.p4]),bp=n(r[ci.bp]),br=n(r[ci.br]),mobile=ci.mobile>-1?String(r[ci.mobile]||"").trim():"";
         if(!t&&!bp&&!br)return; // jinke paas koi target/bank data nahi unhe report me nahi dikhate
-        const k=div+"|"+pmgKey(name);
         if(map[k]){map[k].t+=t;map[k].bp+=bp;map[k].br+=br;map[k].p+=pv;if(mobile)map[k].mobile=mobile;return}
         const dist=(ci.dist>-1?String(r[ci.dist]||"").trim():"")||PMG_DIST_OLD[pmgKey(name)]||pmgTitle(div);
         map[k]={div,name,dist,t,bp,br,p:pv,mobile};list.push(map[k]);
@@ -3284,6 +3325,8 @@ function pmg2Parse(text){
     list.sort((a,b)=>ord(a.div)-ord(b.div)||a.o-b.o);
     PMG_DATA.length=0;
     pmg2Bank=list.map((x,i)=>{PMG_DATA.push([pmgTitle(x.div),x.dist,x.name,x.t,0,x.bp,x.br,x.p,x.mobile||""]);return{idx:i,name:x.name,div:x.div,dist:x.dist,t:x.t,bp:x.bp,br:x.br,p:x.p,mobile:x.mobile||""}});
+    pmg3SheetAdjustments=adjustments;
+    pmg3ErrorColumnsAvailable=ci.otherError>=0&&ci.fourthError>=0;
     return list.length;
 }
 async function pmg2LoadBank(){
@@ -3340,6 +3383,10 @@ let pmg3Last=[];
 function renderPmg3Report(){
     const t1=document.querySelector("#tablePmgReport3"),t2=document.querySelector("#tablePmgBottom15");if(!t1||!t2)return;
     const c=pmgCache||(pmgCache=computePmgData());
+    const adjusted=pmg3Format2();
+    const status=document.getElementById("pmg3AdjustmentStatus");
+    status.hidden=!adjusted||pmg3ErrorColumnsAvailable;
+    status.textContent=pmg3ErrorColumnsAvailable?"":pmg2Status+" Format 2 requires both phase error columns.";
     const ds=pmegpFmtDate(new Date());
     document.getElementById("pmg3Date").textContent="Report Date: "+ds;
     document.getElementById("pmgB15Date").textContent="Report Date: "+ds;
@@ -3355,24 +3402,62 @@ function renderPmg3Report(){
     const cL=document.getElementById("pmg3AddLatest"),cP=document.getElementById("pmg3AddPrev");
     document.getElementById("pmg3LatestLbl").textContent=hasUp?"("+lbL+")":"";document.getElementById("pmg3PrevLbl").textContent=hasUp?"("+lbP+")":"";
     const dayCols=[];if(cP&&cP.checked)dayCols.push({k:"dB",l:lbP});if(cL&&cL.checked)dayCols.push({k:"dC",l:lbL});
-    const NC=7+dayCols.length;
-    t1.querySelector("thead").innerHTML=`<tr><th style="${HB}">Division</th><th style="${HB}">District</th><th style="${HB}">Name of Enumerator</th><th style="${HB}">Target</th><th style="${HB}">Achieved</th><th class="pmg3-pend" style="${HR}">PENDING</th>${dayCols.map(x=>`<th style="${HB}">${x.l}</th>`).join("")}<th style="${HB}">Mobile Number</th></tr>`;
+    const remarkHead=adjusted?`<th style="${HB}">Remark</th>`:"";
+    const remarkCell=remark=>adjusted?`<td class="pmg3-l pmg3-remark text-left px-2">${pmgEscape(remark)}</td>`:"";
+    const NC=7+dayCols.length+Number(adjusted);
+    t1.querySelector("thead").innerHTML=`<tr><th style="${HB}">Division</th><th style="${HB}">District</th><th style="${HB}">Name of Enumerator</th><th style="${HB}">Target</th><th style="${HB}">Achieved</th><th class="pmg3-pend" style="${HR}">PENDING</th>${dayCols.map(x=>`<th style="${HB}">${x.l}</th>`).join("")}<th style="${HB}">Mobile Number</th>${remarkHead}</tr>`;
     const pendTd='<td class="pmg3-pend font-bold" style="background:#ffe6c8;color:#c00000;font-size:1.1em">';
     const totStyle="background:#dce6f1;font-weight:800",totPend='<td class="pmg3-totpend font-bold" style="background:#f8c77e;color:#c00000;font-size:1.1em">';
-    const totRow=(label,t,a,p,dv)=>`<tr><td colspan="3" class="pmg3-tot text-left px-2" style="${totStyle}">${label}</td><td class="pmg3-tot" style="${totStyle}">${t}</td><td class="pmg3-tot" style="${totStyle}">${a}</td>${totPend}${p}</td>${dayCols.map(x=>`<td class="pmg3-tot" style="${totStyle}">${(dv||{})[x.k]||0}</td>`).join("")}<td class="pmg3-tot" style="${totStyle}">-</td></tr>`;
-    let html="",gT=0,gA=0,gP=0;const gD={dB:0,dC:0};const rows3=[];const dObj=o=>{dayCols.forEach(x=>o[x.l]=o.__d[x.k]);delete o.__d;return o};
+    const rows3=[];
+    const totals=()=>({target:0,achieved:0,pending:0,dB:0,dC:0,errors:pmg3Errors()});
+    const addTotals=(total,row)=>{
+        for(const key of ["target","achieved","pending","dB","dC"])total[key]+=row[key];
+        pmg3AddErrors(total.errors,row.errors);
+    };
+    const pendency=row=>{
+        const deduction=pmg3ErrorCount(row.errors);
+        return {pending:pmg3Pending(row.pending,deduction),remark:deduction?`Original pendency is ${row.pending} but ${pmg3Reason(row.errors)}.`:""};
+    };
+    const addExportRow=(division,district,name,row,mobile)=>{
+        const {pending,remark}=pendency(row);
+        const data={"Division":division,"District":district,"Name of Enumerator":name,"Target":row.target,"Achieved":row.achieved,"PENDING":pending};
+        if(mobile!==undefined)data["Mobile Number"]=mobile;
+        dayCols.forEach(x=>data[x.l]=row[x.k]);
+        if(adjusted)data.Remark=remark;
+        rows3.push(data);
+    };
+    const totRow=(label,row)=>{
+        const {pending,remark}=pendency(row);
+        return `<tr><td colspan="3" class="pmg3-tot text-left px-2" style="${totStyle}">${label}</td><td class="pmg3-tot" style="${totStyle}">${row.target}</td><td class="pmg3-tot" style="${totStyle}">${row.achieved}</td>${totPend}${pmg3PendingHtml(pending)}</td>${dayCols.map(x=>`<td class="pmg3-tot" style="${totStyle}">${row[x.k]}</td>`).join("")}<td class="pmg3-tot" style="${totStyle}">-</td>${remarkCell(remark)}</tr>`;
+    };
+    let html="";
+    const grand=totals();
     [...new Set(enums.map(e=>e.div))].forEach(d=>{
-        const list=enums.filter(e=>e.div===d);let sT=0,sA=0,sP=0;const sD={dB:0,dC:0};
-        list.forEach((e,idx)=>{
-            const a=pmgAchCount(e),p=e.target-a;sT+=e.target;sA+=a;sP+=p;sD.dB+=e.dB.length;sD.dC+=e.dC.length;
-            html+="<tr>"+(idx===0?`<td rowspan="${list.length}" class="pmg3-div font-bold" style="vertical-align:middle;font-size:1.05em">${d}</td>`:"")+`<td class="pmg3-l text-left px-2">${e.dist}</td><td class="pmg3-name pmg3-l text-left px-2 font-bold">${e.name}</td><td>${e.target}</td><td>${a}</td>${pendTd}${p}</td>${dayCols.map(x=>`<td>${e[x.k].length}</td>`).join("")}<td>${pmgEscape(pmgMobile(e))}</td></tr>`;
-            rows3.push(dObj({"Division":d,"District":e.dist,"Name of Enumerator":e.name,"Target":e.target,"Achieved":a,"PENDING":p,"Mobile Number":pmgMobile(e),__d:{dB:e.dB.length,dC:e.dC.length}}));
+        const subtotal=totals();
+        enums.filter(e=>e.div===d).forEach((e,idx,list)=>{
+            const achieved=pmgAchCount(e),mobile=pmgMobile(e);
+            const errors=adjusted?pmg3SheetAdjustments.get(pmg3AdjustmentKey(e.div,e.name)):null;
+            const row={target:e.target,achieved,pending:e.target-achieved,dB:e.dB.length,dC:e.dC.length,errors};
+            const {pending,remark}=pendency(row);
+            addTotals(subtotal,row);
+            html+="<tr>"+(idx===0?`<td rowspan="${list.length}" class="pmg3-div font-bold" style="vertical-align:middle;font-size:1.05em">${pmgEscape(d)}</td>`:"")+`<td class="pmg3-l text-left px-2">${pmgEscape(e.dist)}</td><td class="pmg3-name pmg3-l text-left px-2 font-bold">${pmgEscape(e.name)}</td><td>${row.target}</td><td>${achieved}</td>${pendTd}${pmg3PendingHtml(pending)}</td>${dayCols.map(x=>`<td>${row[x.k]}</td>`).join("")}<td>${pmgEscape(mobile)}</td>${remarkCell(remark)}</tr>`;
+            addExportRow(d,e.dist,e.name,row,mobile);
         });
-        html+=totRow("Total",sT,sA,sP,sD);rows3.push(dObj({"Division":d+" Total","District":"","Name of Enumerator":"","Target":sT,"Achieved":sA,"PENDING":sP,__d:sD}));
-        gT+=sT;gA+=sA;gP+=sP;gD.dB+=sD.dB;gD.dC+=sD.dC;
+        html+=totRow("Total",subtotal);
+        addExportRow(d+" Total","","",subtotal);
+        addTotals(grand,subtotal);
     });
-    if(enums.length){html+=totRow("Grand Total",gT,gA,gP,gD).replace(/background:#dce6f1/g,"background:#bdd7ee");rows3.push(dObj({"Division":"Grand Total","District":"","Name of Enumerator":"","Target":gT,"Achieved":gA,"PENDING":gP,__d:gD}))}
+    if(enums.length){
+        html+=totRow("Grand Total",grand).replace(/background:#dce6f1/g,"background:#bdd7ee");
+        addExportRow("Grand Total","","",grand);
+    }
     t1.querySelector("tbody").innerHTML=html||`<tr><td colspan="${NC}">Data nahi hai</td></tr>`;
+    const summaries=document.getElementById("pmg3DivisionSummaries");
+    summaries.hidden=!adjusted;
+    summaries.innerHTML=adjusted?getPmg3DivisionSummaries(true).map(({title,columns,rows,total})=>{
+        const cells=(values,tag)=>values.map((value,i)=>`<${tag} class="${columns[i]==="Remark"?"text-left":""}">${pmg3PendingHtml(value)}</${tag}>`).join("");
+        return `<h3 class="font-bold text-sm my-2">${title}</h3><table class="nil-table"><thead><tr>${cells(columns,"th")}</tr></thead><tbody>${rows.map(row=>`<tr>${cells(row,"td")}</tr>`).join("")}</tbody><tfoot>${rows.length?`<tr class="row-grand-total">${cells(total,"td")}</tr>`:""}</tfoot></table>`;
+    }).join(""):"";
     // ---------- Bottom 15 : sabse zyada pendency wale 15 enumerators ----------
     const es=enums.map(e=>({e,a:pmgAchCount(e),p:e.target-pmgAchCount(e)}));
     const settings=pmgBottomSettings();
@@ -3387,9 +3472,10 @@ function renderPmg3Report(){
     pmg3Last=[rows3,bot.map((x,i)=>({"S.No":i+1,"Division":x.e.div,"District":x.e.dist,"Name of Enumerator":x.e.name,"Mobile Number":pmgMobile(x.e),"Target":x.e.target,"Achieved":x.a,"PENDING":x.p}))];
 }
 function pmg3Pdf(tid,subtitle,fname){
-    const{jsPDF:J}=window.jspdf,d=new J("p","mm","a4"),W=d.internal.pageSize.getWidth(),ds=pmegpFmtDate(new Date());
+    const adjusted=tid==="tablePmgReport3"&&pmg3Format2();
+    const{jsPDF:J}=window.jspdf,d=new J(adjusted?"l":"p","mm","a4"),W=d.internal.pageSize.getWidth(),ds=pmegpFmtDate(new Date());
     const {navy,red,pendingText,pendingFill,totalFill,totalPendingFill,grandFill}=PMG_PDF_COLORS;
-    const head=()=>{d.setTextColor(0,0,0);d.setFont("helvetica","bold");d.setFontSize(15);d.text("DEPARTMENT OF POSTS - REGIONAL OFFICE INDORE",W/2,15,{align:"center"});d.setFontSize(10);d.text(subtitle,W/2,22,{align:"center"});d.setFont("helvetica","normal");d.text("Report Date: "+ds,W/2,27.5,{align:"center"})};
+    const head=()=>{d.setTextColor(0,0,0);d.setFont("helvetica","bold");d.setFontSize(15);d.text("DEPARTMENT OF POSTS - REGIONAL OFFICE INDORE",W/2,15,{align:"center"});d.setFontSize(10);d.text(subtitle+(adjusted?" - FORMAT 2":""),W/2,22,{align:"center"});d.setFont("helvetica","normal");d.text("Report Date: "+ds,W/2,27.5,{align:"center"})};
     d.autoTable({html:"#"+tid,startY:31,margin:{top:31,left:10,right:10,bottom:10},theme:"grid",
         styles:{fontSize:8.5,cellPadding:2,valign:"middle",halign:"center",lineColor:[130,130,130],lineWidth:.2,textColor:[0,0,0]},
         headStyles:{fillColor:navy,textColor:255,fontStyle:"bold",halign:"center"},
@@ -3397,13 +3483,14 @@ function pmg3Pdf(tid,subtitle,fname){
             const r=h.cell.raw,cl=r&&r.classList;if(!cl)return;
             if(h.section==="head"){if(cl.contains("pmg3-pend"))h.cell.styles.fillColor=red;return}
             if(cl.contains("pmg3-l"))h.cell.styles.halign="left";
+            if(cl.contains("pmg3-remark"))h.cell.styles.cellWidth=88;
             if(cl.contains("pmg3-name")||cl.contains("pmg3-div"))h.cell.styles.fontStyle="bold";
             if(cl.contains("pmg3-pend")){h.cell.styles.fillColor=pendingFill;h.cell.styles.textColor=pendingText;h.cell.styles.fontStyle="bold";h.cell.styles.fontSize=9.5}
             if(cl.contains("pmg3-tot")){h.cell.styles.fillColor=h.row.raw&&h.row.raw.cells&&String(h.row.raw.cells[0].textContent).trim()==="Grand Total"?grandFill:totalFill;h.cell.styles.fontStyle="bold";if(h.column.index===0)h.cell.styles.halign="left"}
             if(cl.contains("pmg3-totpend")){h.cell.styles.fillColor=totalPendingFill;h.cell.styles.textColor=pendingText;h.cell.styles.fontStyle="bold";h.cell.styles.fontSize=9.5}
         },
         didDrawPage:head});
-    if(tid==="tablePmgReport3")appendPmg3DivisionSummaries(d);
+    if(tid==="tablePmgReport3")appendPmg3DivisionSummaries(d,adjusted);
     d.save(fname);
 }
 function getPmegpDivisionSummaries(divisions){
@@ -3430,6 +3517,44 @@ function getPmegpDivisionSummaries(divisions){
     ];
 }
 
+function getPmg3DivisionSummaries(adjusted){
+    const divisions=getPmegpFilteredDivisions("ALL","INDORE");
+    const tables=getPmegpDivisionSummaries(divisions);
+    if(!adjusted)return tables;
+    const byDivision=new Map();
+    pmg3SheetAdjustments.forEach((entry,key)=>{
+        const division=key.split("|")[0];
+        const subtotal=byDivision.get(division)||pmg3Errors();
+        pmg3AddErrors(subtotal,entry);
+        byDivision.set(division,subtotal);
+    });
+    const grand=pmg3Errors();
+    const names=new Set();
+    divisions.forEach(({division})=>{
+        const key=pmgSheetDiv(division);
+        if(names.has(key))return;
+        names.add(key);
+        pmg3AddErrors(grand,byDivision.get(key));
+    });
+    const [fourth,combined]=tables;
+    const fourthRow=(row,entry)=>[
+        ...row.slice(0,3),pmg3Pending(row[3],entry.fourth),row[4],
+        entry.fourth?`Original 4th phase pendency is ${row[3]} but ${entry.fourth} unit(s) are marked as errors.${[...entry.fourthReasons].map(reason=>" "+reason+".").join("")}`:""
+    ];
+    const combinedRow=(row,entry,label)=>[
+        row[0],pmg3Pending(row[1],entry.other),pmg3Pending(row[2],entry.fourth),pmg3Pending(row[3],pmg3ErrorCount(entry)),
+        pmg3ErrorCount(entry)?`Original pendency ${label} is ${row[2]} in 4th phase, ${row[1]} in other phases and ${row[3]} in total, but ${entry.fourth} 4th phase and ${entry.other} other phase unit(s) are marked as errors. ${pmg3Reason(entry)}.`:""
+    ];
+    const errorsFor=row=>byDivision.get(pmgSheetDiv(row[0]))||pmg3Errors();
+    fourth.columns.push("Remark");
+    fourth.rows=fourth.rows.map(row=>fourthRow(row,errorsFor(row)));
+    fourth.total=fourthRow(fourth.total,grand);
+    combined.columns.push("Remark");
+    combined.rows=combined.rows.map(row=>combinedRow(row,errorsFor(row),"of the division"));
+    combined.total=combinedRow(combined.total,grand,"across the listed divisions");
+    return tables;
+}
+
 function drawPmegpDivisionSummaryTables(doc,tables,startY){
     const {navy,red,pendingText,pendingFill,totalFill,totalPendingFill}=PMG_PDF_COLORS;
     const pageHeight=doc.internal.pageSize.getHeight();
@@ -3442,6 +3567,9 @@ function drawPmegpDivisionSummaryTables(doc,tables,startY){
             y=startY;
         }
         const pendingColumn=3;
+        const remarkColumn=columns.indexOf("Remark");
+        const columnStyles={0:{halign:"left"}};
+        if(remarkColumn>=0)columnStyles[remarkColumn]={halign:"left",cellWidth:105};
         doc.autoTable({
             head:[
                 [{content:title,colSpan:columns.length,styles:{fillColor:totalFill,textColor:navy,halign:"left",fontSize:10}}],
@@ -3454,9 +3582,9 @@ function drawPmegpDivisionSummaryTables(doc,tables,startY){
             styles:{fontSize:compact?7:8.5,cellPadding:compact?0.7:1.25,halign:"center"},
             headStyles:{fillColor:navy,textColor:255,fontStyle:"bold"},
             footStyles:{fillColor:totalFill,textColor:0,fontStyle:"bold"},
-            columnStyles:{0:{halign:"left"}},
+            columnStyles,
             didParseCell:({section,column,cell})=>{
-                if(column.index!==pendingColumn)return;
+                if(column.index!==pendingColumn&&!(section!=="head"&&String(cell.text[0]).endsWith("*")))return;
                 cell.styles.fillColor=section==="head"?red:section==="foot"?totalPendingFill:pendingFill;
                 if(section!=="head")cell.styles.textColor=pendingText;
                 cell.styles.fontStyle="bold";
@@ -3475,12 +3603,17 @@ function appendPmegpDivisionSummarySheet(wb,{tables,scope,note}){
         rows.push([title],columns,...divisionRows,total);
     });
     const sheet=XLSX.utils.aoa_to_sheet(rows);
-    sheet["!cols"]=[27,31,24,19,19].map(wch=>({wch}));
+    const widths=[27,31,24,19,19];
+    tables.forEach(({columns})=>{
+        const remarkColumn=columns.indexOf("Remark");
+        if(remarkColumn>=0)widths[remarkColumn]=105;
+    });
+    sheet["!cols"]=widths.map(wch=>({wch}));
     XLSX.utils.book_append_sheet(wb,sheet,"Division Summary");
 }
 
-function appendPmg3DivisionSummaries(doc){
-    const tables=getPmegpDivisionSummaries(getPmegpFilteredDivisions("ALL","INDORE"));
+function appendPmg3DivisionSummaries(doc,adjusted){
+    const tables=getPmg3DivisionSummaries(adjusted);
     const firstPage=doc.getNumberOfPages()+1;
     doc.addPage();
     drawPmegpDivisionSummaryTables(doc,tables,37);
@@ -3491,10 +3624,14 @@ function appendPmg3DivisionSummaries(doc){
         doc.setTextColor(0).setFont("helvetica","bold").setFontSize(13)
             .text("PMEGP REPORT 3 - INDORE REGION DIVISION SUMMARIES",pageWidth/2,14,{align:"center"});
         doc.setFont("helvetica","normal").setFontSize(9).text(scope,pageWidth/2,20,{align:"center"});
-        doc.text("Source: PMEGP master allocations and uploaded inspection records",pageWidth/2,25,{align:"center"});
+        const source="Source: PMEGP master allocations and uploaded inspection records";
+        doc.text(source+(adjusted?" with phase errors from the enumerator target sheet":""),pageWidth/2,25,{align:"center"});
     }
 }
-function exportPmg3PDF(){pmg3Pdf("tablePmgReport3","PMEGP ENUMERATOR WISE REPORT (4TH PHASE + OTHER PHASES FROM 20.11.2026)","PMEGP_Report_3.pdf")}
+function exportPmg3PDF(){
+    const filename=pmg3Format2()?"PMEGP_Report_3_Format_2.pdf":"PMEGP_Report_3.pdf";
+    pmg3Pdf("tablePmgReport3","PMEGP ENUMERATOR WISE REPORT (4TH PHASE + OTHER PHASES FROM 20.11.2026)",filename);
+}
 function exportPmgBottom15PDF(){
  const cfg=pmgBottomSettings();
  const title=cfg.all?`PMEGP - ENUMERATORS WITH PENDENCY MORE THAN ${cfg.threshold}`:"PMEGP - BOTTOM 15 ENUMERATORS (HIGHEST PENDENCY)";
@@ -3588,7 +3725,16 @@ function exportPmegpExcel(){
     }
 
     XLSX.utils.book_append_sheet(t,XLSX.utils.json_to_sheet(pmg2Last),"PMG_Report_2");
-    if(pmg3Last.length){XLSX.utils.book_append_sheet(t,XLSX.utils.json_to_sheet(pmg3Last[0]),"PMG_Report_3");XLSX.utils.book_append_sheet(t,XLSX.utils.json_to_sheet(pmg3Last[1]),"Pendency_List")}
+    if(pmg3Last.length){
+        const report=XLSX.utils.json_to_sheet(pmg3Last[0]);
+        if(pmg3Format2()){
+            const columns=Object.keys(pmg3Last[0][0]||{});
+            report["!cols"]=columns.map(k=>({wch:k==="Remark"?95:k==="Name of Enumerator"?32:18}));
+        }
+        XLSX.utils.book_append_sheet(t,report,"PMG_Report_3");
+        if(pmg3Format2())appendPmegpDivisionSummarySheet(t,{tables:getPmg3DivisionSummaries(true),scope:pmegpFilterLabel()});
+        XLSX.utils.book_append_sheet(t,XLSX.utils.json_to_sheet(pmg3Last[1]),"Pendency_List");
+    }
 
     XLSX.writeFile(t,"PMEGP_Monitoring_Complete_Report.xlsx");
     logGeneratedReport("PMEGP Complete Report Excel",()=>exportPmegpExcel());
