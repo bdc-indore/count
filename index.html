@@ -3753,20 +3753,27 @@ function drawPmegpDivisionSummaryTables(doc,tables,startY,showBreakdown=false){
         }
         doc.autoTable({
             head:[
-                [{content:title,colSpan:columns.length,styles:{fillColor:totalFill,textColor:navy,halign:"left",fontSize:10}}],
+                [{content:title,colSpan:columns.length,styles:{fillColor:totalFill,textColor:navy,halign:"left",fontSize:showBreakdown?13:10}}],
                 columns
             ],
             body:rows.length?rows:[[{content:"No matching division data",colSpan:columns.length}]],
             foot:rows.length?[total]:[],showFoot:"lastPage",startY:y,
             margin:{top:startY,bottom,left:10,right:10},
             theme:"grid",rowPageBreak:"avoid",
-            styles:{fontSize:compact?7:8.5,cellPadding:compact?0.7:1.25,halign:"center"},
+            styles:{fontSize:showBreakdown?12:compact?7:8.5,cellPadding:compact?0.7:1.25,halign:"center"},
             headStyles:{fillColor:navy,textColor:255,fontStyle:"bold"},
             footStyles:{fillColor:totalFill,textColor:0,fontStyle:"bold"},
             columnStyles,
             didParseCell:({section,column,cell})=>{
+                if(showBreakdown&&section!=="head"&&column.index===0){
+                    cell.styles.fontStyle="bold";
+                    cell.styles.fontSize=13;
+                }
                 const breakdown=showBreakdown&&section!=="head"&&/^\-?\d+\* \(.*\)$/.test(cell.text[0]);
-                if(breakdown)cell.text=cell.text[0].split(/ (?=\()/,2);
+                if(breakdown){
+                    cell.text=cell.text[0].split(/ (?=\()/,2);
+                    cell.styles.fontSize=10.5;
+                }
                 if(column.index!==pendingColumn&&!breakdown)return;
                 cell.styles.fillColor=section==="head"?red:section==="foot"?totalPendingFill:pendingFill;
                 if(section!=="head")cell.styles.textColor=pendingText;
