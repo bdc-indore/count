@@ -16,6 +16,11 @@
         .nil-table{border-collapse:collapse;width:100%;font-size:11px;text-align:center}
         .nil-table td,.nil-table th{border:1px solid #707070;padding:5px 6px}
         .nil-table th{background-color:#b8cce4;color:#000;font-weight:700;vertical-align:middle}
+        .nil-table .pmg3-remark{width:26%;min-width:215px;text-align:left;white-space:normal;line-height:1.35}
+        .nil-table td.pmg3-remark{color:#253b56;padding:6px 9px}
+        .nil-table td.pmg3-remark:not(:empty){background:#f1f5fa;border-left:2px solid #94adc9}
+        .nil-table td.pmg3-remark.pmg3-remark-total{background:#dce6f1}
+        #pmegpPmg3View sup{color:#a52126;font-weight:800}
         .div-bg-indore-city,.div-bg-khandwa{background-color:#f2dcdb;font-weight:700;color:maroon}
         .div-bg-indore-mfl{background-color:#dce6f1;font-weight:700;color:#1f497d}
         .div-bg-mandsaur{background-color:#e2efda;font-weight:700;color:#375623}
@@ -3251,20 +3256,21 @@ let pmg2Text="";
 let pmg3SheetAdjustments=new Map(),pmg3ErrorColumnsAvailable=false;
 function pmg3Format2(){return document.getElementById("pmg3Format").value==="2"}
 function pmg3AdjustmentKey(division,name){return pmgSheetDiv(division)+"|"+pmgKey(name)}
-function pmg3Errors(){return {other:0,fourth:0,reasons:new Set(),fourthReasons:new Set()}}
+function pmg3Errors(){return {other:0,fourth:0,reasons:new Set()}}
 function pmg3AddErrors(total,entry){
     if(!entry)return;
     total.other+=entry.other;
     total.fourth+=entry.fourth;
     entry.reasons.forEach(reason=>total.reasons.add(reason));
-    entry.fourthReasons.forEach(reason=>total.fourthReasons.add(reason));
 }
 function pmg3ErrorCount(entry){return entry?entry.other+entry.fourth:0}
-function pmg3Reason(entry){
-    return [...entry.reasons].join("; ")||pmg3ErrorCount(entry)+" unit(s) are marked as errors in the target sheet";
+function pmg3Marked(value,hasIssue){
+    return hasIssue?value+"*":value;
 }
-function pmg3Pending(original,deduction){
-    return deduction?(original-deduction)+"*":original;
+function pmg3Units(count){return count+(count===1?" unit":" units")}
+function pmg3IssueRemark(pending,affected,phase=""){
+    const scope=phase?` in ${phase}`:"";
+    return `Out of ${pmg3Units(pending)}${scope}, ${pmg3Units(affected)} ${affected===1?"has":"have"} a technical or other bank-related issue.`;
 }
 function pmg3PendingHtml(value){
     return typeof value==="string"&&/^-?\d+\*$/.test(value)?value.slice(0,-1)+"<sup>*</sup>":pmgEscape(value);
@@ -3307,7 +3313,7 @@ function pmg2Parse(text){
             const entry=adjustments.get(k)||pmg3Errors();
             const description=String(r[ci.description]||"").trim();
             const reasons=description?[description]:[];
-            pmg3AddErrors(entry,{other,fourth,reasons,fourthReasons:fourth?reasons:[]});
+            pmg3AddErrors(entry,{other,fourth,reasons});
             adjustments.set(k,entry);
         }
         const pv=n(r[ci.prev]),t=pv+n(r[ci.p4]),bp=n(r[ci.bp]),br=n(r[ci.br]),mobile=ci.mobile>-1?String(r[ci.mobile]||"").trim():"";
@@ -3402,24 +3408,29 @@ function renderPmg3Report(){
     const cL=document.getElementById("pmg3AddLatest"),cP=document.getElementById("pmg3AddPrev");
     document.getElementById("pmg3LatestLbl").textContent=hasUp?"("+lbL+")":"";document.getElementById("pmg3PrevLbl").textContent=hasUp?"("+lbP+")":"";
     const dayCols=[];if(cP&&cP.checked)dayCols.push({k:"dB",l:lbP});if(cL&&cL.checked)dayCols.push({k:"dC",l:lbL});
-    const remarkHead=adjusted?`<th style="${HB}">Remark</th>`:"";
-    const remarkCell=remark=>adjusted?`<td class="pmg3-l pmg3-remark text-left px-2">${pmgEscape(remark)}</td>`:"";
+    const remarkHead=adjusted?`<th class="pmg3-remark" style="${HB}">Remark</th>`:"";
+    const remarkCell=(remark,total=false)=>adjusted?`<td class="pmg3-l pmg3-remark${total?" pmg3-remark-total":""}">${remark?`<strong>${pmgEscape(remark)}</strong>`:""}</td>`:"";
     const NC=7+dayCols.length+Number(adjusted);
     t1.querySelector("thead").innerHTML=`<tr><th style="${HB}">Division</th><th style="${HB}">District</th><th style="${HB}">Name of Enumerator</th><th style="${HB}">Target</th><th style="${HB}">Achieved</th><th class="pmg3-pend" style="${HR}">PENDING</th>${dayCols.map(x=>`<th style="${HB}">${x.l}</th>`).join("")}<th style="${HB}">Mobile Number</th>${remarkHead}</tr>`;
     const pendTd='<td class="pmg3-pend font-bold" style="background:#ffe6c8;color:#c00000;font-size:1.1em">';
     const totStyle="background:#dce6f1;font-weight:800",totPend='<td class="pmg3-totpend font-bold" style="background:#f8c77e;color:#c00000;font-size:1.1em">';
     const rows3=[];
-    const totals=()=>({target:0,achieved:0,pending:0,dB:0,dC:0,errors:pmg3Errors()});
+    const totals=()=>({target:0,achieved:0,deduction:0,dB:0,dC:0});
     const addTotals=(total,row)=>{
-        for(const key of ["target","achieved","pending","dB","dC"])total[key]+=row[key];
-        pmg3AddErrors(total.errors,row.errors);
+        for(const key of ["target","achieved","deduction","dB","dC"])total[key]+=row[key];
     };
-    const pendency=row=>{
-        const deduction=pmg3ErrorCount(row.errors);
-        return {pending:pmg3Pending(row.pending,deduction),remark:deduction?`Original pendency is ${row.pending} but ${pmg3Reason(row.errors)}.`:""};
+    const pendency=(row,isTotal=false)=>{
+        const pending=pmg3Marked(row.target-row.achieved,row.deduction);
+        if(!row.deduction)return {pending,remark:""};
+        const original=row.target+row.deduction-row.achieved;
+        const reason=isTotal?"a technical or other bank-related issue":[...row.errors.reasons].join("; ")||"an issue flagged in the target sheet";
+        const verb=row.deduction===1?"has":"have";
+        const issue=isTotal?`${pmg3Units(row.deduction)} ${verb} ${reason}`:`the reported issue in ${pmg3Units(row.deduction)} is ${reason.replace(/\.+$/,"")}`;
+        const remark=`Originally ${pmg3Units(original)} ${original===1?"is":"are"} pending, but ${issue}.`;
+        return {pending,remark};
     };
     const addExportRow=(division,district,name,row,mobile)=>{
-        const {pending,remark}=pendency(row);
+        const {pending,remark}=pendency(row,mobile===undefined);
         const data={"Division":division,"District":district,"Name of Enumerator":name,"Target":row.target,"Achieved":row.achieved,"PENDING":pending};
         if(mobile!==undefined)data["Mobile Number"]=mobile;
         dayCols.forEach(x=>data[x.l]=row[x.k]);
@@ -3427,8 +3438,8 @@ function renderPmg3Report(){
         rows3.push(data);
     };
     const totRow=(label,row)=>{
-        const {pending,remark}=pendency(row);
-        return `<tr><td colspan="3" class="pmg3-tot text-left px-2" style="${totStyle}">${label}</td><td class="pmg3-tot" style="${totStyle}">${row.target}</td><td class="pmg3-tot" style="${totStyle}">${row.achieved}</td>${totPend}${pmg3PendingHtml(pending)}</td>${dayCols.map(x=>`<td class="pmg3-tot" style="${totStyle}">${row[x.k]}</td>`).join("")}<td class="pmg3-tot" style="${totStyle}">-</td>${remarkCell(remark)}</tr>`;
+        const {pending,remark}=pendency(row,true);
+        return `<tr><td colspan="3" class="pmg3-tot text-left px-2" style="${totStyle}">${label}</td><td class="pmg3-tot" style="${totStyle}">${row.target}</td><td class="pmg3-tot" style="${totStyle}">${row.achieved}</td>${totPend}${pmg3PendingHtml(pending)}</td>${dayCols.map(x=>`<td class="pmg3-tot" style="${totStyle}">${row[x.k]}</td>`).join("")}<td class="pmg3-tot" style="${totStyle}">-</td>${remarkCell(remark,true)}</tr>`;
     };
     let html="";
     const grand=totals();
@@ -3437,7 +3448,8 @@ function renderPmg3Report(){
         enums.filter(e=>e.div===d).forEach((e,idx,list)=>{
             const achieved=pmgAchCount(e),mobile=pmgMobile(e);
             const errors=adjusted?pmg3SheetAdjustments.get(pmg3AdjustmentKey(e.div,e.name)):null;
-            const row={target:e.target,achieved,pending:e.target-achieved,dB:e.dB.length,dC:e.dC.length,errors};
+            const deduction=pmg3ErrorCount(errors);
+            const row={target:e.target-deduction,achieved,deduction,dB:e.dB.length,dC:e.dC.length,errors};
             const {pending,remark}=pendency(row);
             addTotals(subtotal,row);
             html+="<tr>"+(idx===0?`<td rowspan="${list.length}" class="pmg3-div font-bold" style="vertical-align:middle;font-size:1.05em">${pmgEscape(d)}</td>`:"")+`<td class="pmg3-l text-left px-2">${pmgEscape(e.dist)}</td><td class="pmg3-name pmg3-l text-left px-2 font-bold">${pmgEscape(e.name)}</td><td>${row.target}</td><td>${achieved}</td>${pendTd}${pmg3PendingHtml(pending)}</td>${dayCols.map(x=>`<td>${row[x.k]}</td>`).join("")}<td>${pmgEscape(mobile)}</td>${remarkCell(remark)}</tr>`;
@@ -3455,7 +3467,10 @@ function renderPmg3Report(){
     const summaries=document.getElementById("pmg3DivisionSummaries");
     summaries.hidden=!adjusted;
     summaries.innerHTML=adjusted?getPmg3DivisionSummaries(true).map(({title,columns,rows,total})=>{
-        const cells=(values,tag)=>values.map((value,i)=>`<${tag} class="${columns[i]==="Remark"?"text-left":""}">${pmg3PendingHtml(value)}</${tag}>`).join("");
+        const cells=(values,tag)=>values.map((value,i)=>{
+            if(columns[i]==="Remark")return tag==="td"?remarkCell(value):'<th class="pmg3-remark">Remark</th>';
+            return `<${tag}>${pmg3PendingHtml(value)}</${tag}>`;
+        }).join("");
         return `<h3 class="font-bold text-sm my-2">${title}</h3><table class="nil-table"><thead><tr>${cells(columns,"th")}</tr></thead><tbody>${rows.map(row=>`<tr>${cells(row,"td")}</tr>`).join("")}</tbody><tfoot>${rows.length?`<tr class="row-grand-total">${cells(total,"td")}</tr>`:""}</tfoot></table>`;
     }).join(""):"";
     // ---------- Bottom 15 : sabse zyada pendency wale 15 enumerators ----------
@@ -3481,9 +3496,14 @@ function pmg3Pdf(tid,subtitle,fname){
         headStyles:{fillColor:navy,textColor:255,fontStyle:"bold",halign:"center"},
         didParseCell:h=>{
             const r=h.cell.raw,cl=r&&r.classList;if(!cl)return;
+            if(cl.contains("pmg3-remark")){
+                Object.assign(h.cell.styles,{cellWidth:74,halign:"left"});
+                if(h.section==="body"&&r.textContent.trim()){
+                    Object.assign(h.cell.styles,{fontStyle:"bold",fontSize:8,textColor:navy,fillColor:cl.contains("pmg3-remark-total")?totalFill:[241,245,250]});
+                }
+            }
             if(h.section==="head"){if(cl.contains("pmg3-pend"))h.cell.styles.fillColor=red;return}
             if(cl.contains("pmg3-l"))h.cell.styles.halign="left";
-            if(cl.contains("pmg3-remark"))h.cell.styles.cellWidth=88;
             if(cl.contains("pmg3-name")||cl.contains("pmg3-div"))h.cell.styles.fontStyle="bold";
             if(cl.contains("pmg3-pend")){h.cell.styles.fillColor=pendingFill;h.cell.styles.textColor=pendingText;h.cell.styles.fontStyle="bold";h.cell.styles.fontSize=9.5}
             if(cl.contains("pmg3-tot")){h.cell.styles.fillColor=h.row.raw&&h.row.raw.cells&&String(h.row.raw.cells[0].textContent).trim()==="Grand Total"?grandFill:totalFill;h.cell.styles.fontStyle="bold";if(h.column.index===0)h.cell.styles.halign="left"}
@@ -3538,20 +3558,25 @@ function getPmg3DivisionSummaries(adjusted){
     });
     const [fourth,combined]=tables;
     const fourthRow=(row,entry)=>[
-        ...row.slice(0,3),pmg3Pending(row[3],entry.fourth),row[4],
-        entry.fourth?`Original 4th phase pendency is ${row[3]} but ${entry.fourth} unit(s) are marked as errors.${[...entry.fourthReasons].map(reason=>" "+reason+".").join("")}`:""
+        ...row.slice(0,3),pmg3Marked(row[3],entry.fourth),row[4],
+        entry.fourth?pmg3IssueRemark(row[3],entry.fourth):""
     ];
-    const combinedRow=(row,entry,label)=>[
-        row[0],pmg3Pending(row[1],entry.other),pmg3Pending(row[2],entry.fourth),pmg3Pending(row[3],pmg3ErrorCount(entry)),
-        pmg3ErrorCount(entry)?`Original pendency ${label} is ${row[2]} in 4th phase, ${row[1]} in other phases and ${row[3]} in total, but ${entry.fourth} 4th phase and ${entry.other} other phase unit(s) are marked as errors. ${pmg3Reason(entry)}.`:""
-    ];
+    const combinedRow=(row,entry)=>{
+        const remarks=[];
+        if(entry.fourth)remarks.push(pmg3IssueRemark(row[2],entry.fourth,"the 4th phase"));
+        if(entry.other)remarks.push(pmg3IssueRemark(row[1],entry.other,"other phases"));
+        return [
+            row[0],pmg3Marked(row[1],entry.other),pmg3Marked(row[2],entry.fourth),
+            pmg3Marked(row[3],pmg3ErrorCount(entry)),remarks.join(" ")
+        ];
+    };
     const errorsFor=row=>byDivision.get(pmgSheetDiv(row[0]))||pmg3Errors();
     fourth.columns.push("Remark");
     fourth.rows=fourth.rows.map(row=>fourthRow(row,errorsFor(row)));
     fourth.total=fourthRow(fourth.total,grand);
     combined.columns.push("Remark");
-    combined.rows=combined.rows.map(row=>combinedRow(row,errorsFor(row),"of the division"));
-    combined.total=combinedRow(combined.total,grand,"across the listed divisions");
+    combined.rows=combined.rows.map(row=>combinedRow(row,errorsFor(row)));
+    combined.total=combinedRow(combined.total,grand);
     return tables;
 }
 
@@ -3559,7 +3584,8 @@ function drawPmegpDivisionSummaryTables(doc,tables,startY){
     const {navy,red,pendingText,pendingFill,totalFill,totalPendingFill}=PMG_PDF_COLORS;
     const pageHeight=doc.internal.pageSize.getHeight();
     const bottom=14;
-    const compact=tables[0].rows.length>19;
+    const withRemarks=tables.some(({columns})=>columns.includes("Remark"));
+    const compact=withRemarks||tables[0].rows.length>19;
     let y=startY;
     tables.forEach(({title,columns,rows,total})=>{
         if(y+24>pageHeight-bottom){
@@ -3569,7 +3595,7 @@ function drawPmegpDivisionSummaryTables(doc,tables,startY){
         const pendingColumn=3;
         const remarkColumn=columns.indexOf("Remark");
         const columnStyles={0:{halign:"left"}};
-        if(remarkColumn>=0)columnStyles[remarkColumn]={halign:"left",cellWidth:105};
+        if(remarkColumn>=0)columnStyles[remarkColumn]={halign:"left",cellWidth:100};
         doc.autoTable({
             head:[
                 [{content:title,colSpan:columns.length,styles:{fillColor:totalFill,textColor:navy,halign:"left",fontSize:10}}],
@@ -3584,13 +3610,16 @@ function drawPmegpDivisionSummaryTables(doc,tables,startY){
             footStyles:{fillColor:totalFill,textColor:0,fontStyle:"bold"},
             columnStyles,
             didParseCell:({section,column,cell})=>{
+                if(column.index===remarkColumn&&section!=="head"&&cell.text[0]){
+                    Object.assign(cell.styles,{fontStyle:"bold",textColor:navy,fillColor:section==="foot"?totalFill:[241,245,250]});
+                }
                 if(column.index!==pendingColumn&&!(section!=="head"&&String(cell.text[0]).endsWith("*")))return;
                 cell.styles.fillColor=section==="head"?red:section==="foot"?totalPendingFill:pendingFill;
                 if(section!=="head")cell.styles.textColor=pendingText;
                 cell.styles.fontStyle="bold";
             }
         });
-        y=doc.lastAutoTable.finalY+7;
+        y=doc.lastAutoTable.finalY+(withRemarks?4:7);
     });
 }
 
@@ -3606,7 +3635,7 @@ function appendPmegpDivisionSummarySheet(wb,{tables,scope,note}){
     const widths=[27,31,24,19,19];
     tables.forEach(({columns})=>{
         const remarkColumn=columns.indexOf("Remark");
-        if(remarkColumn>=0)widths[remarkColumn]=105;
+        if(remarkColumn>=0)widths[remarkColumn]=76;
     });
     sheet["!cols"]=widths.map(wch=>({wch}));
     XLSX.utils.book_append_sheet(wb,sheet,"Division Summary");
@@ -3616,7 +3645,7 @@ function appendPmg3DivisionSummaries(doc,adjusted){
     const tables=getPmg3DivisionSummaries(adjusted);
     const firstPage=doc.getNumberOfPages()+1;
     doc.addPage();
-    drawPmegpDivisionSummaryTables(doc,tables,37);
+    drawPmegpDivisionSummaryTables(doc,tables,adjusted?31:37);
     const scope=pmegpFilterLabel().replace(/^All Regions \| /,"");
     const pageWidth=doc.internal.pageSize.getWidth();
     for(let page=firstPage;page<=doc.getNumberOfPages();page++){
@@ -3729,7 +3758,7 @@ function exportPmegpExcel(){
         const report=XLSX.utils.json_to_sheet(pmg3Last[0]);
         if(pmg3Format2()){
             const columns=Object.keys(pmg3Last[0][0]||{});
-            report["!cols"]=columns.map(k=>({wch:k==="Remark"?95:k==="Name of Enumerator"?32:18}));
+            report["!cols"]=columns.map(k=>({wch:k==="Remark"?72:k==="Name of Enumerator"?32:18}));
         }
         XLSX.utils.book_append_sheet(t,report,"PMG_Report_3");
         if(pmg3Format2())appendPmegpDivisionSummarySheet(t,{tables:getPmg3DivisionSummaries(true),scope:pmegpFilterLabel()});
